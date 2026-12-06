@@ -1,4 +1,8 @@
-@org.springframework.modulith.ApplicationModule(allowedDependencies = {})
+@org.springframework.modulith.ApplicationModule(
+        id = "comments.domain",
+        displayName = "Comment domain",
+        allowedDependencies = {}
+)
 /**
  * Domain model for the comment bounded context.
  *

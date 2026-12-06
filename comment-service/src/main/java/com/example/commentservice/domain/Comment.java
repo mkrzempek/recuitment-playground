@@ -1,14 +1,18 @@
 package com.example.commentservice.domain;
 
+import org.jmolecules.ddd.annotation.AggregateRoot;
+
 import java.time.Instant;
 import java.util.UUID;
 
 /**
  * Aggregate root representing a blog comment lifecycle.
  *
- * DDD uses aggregates to guard transaction boundaries; all status transitions are
- * validated here so invariants remain consistent.
+ * DDD uses aggregates to guard transaction boundaries. A comment is created as PENDING and
+ * can transition only once to PUBLISHED or BLOCKED. Duplicate moderation decisions are ignored
+ * by the aggregate and the service-level moderation inbox.
  */
+@AggregateRoot
 public class Comment {
     private UUID id;
 

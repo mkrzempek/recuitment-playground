@@ -1,4 +1,6 @@
 @org.springframework.modulith.ApplicationModule(
+        id = "moderation.infrastructure",
+        displayName = "Moderation infrastructure",
         allowedDependencies = {"application", "domain"}
 )
 /**

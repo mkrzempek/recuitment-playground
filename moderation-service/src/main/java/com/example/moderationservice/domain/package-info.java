@@ -1,4 +1,8 @@
-@org.springframework.modulith.ApplicationModule(allowedDependencies = {})
+@org.springframework.modulith.ApplicationModule(
+        id = "moderation.domain",
+        displayName = "Moderation domain",
+        allowedDependencies = {}
+)
 /**
  * Domain model for moderation policy and outcomes.
  *

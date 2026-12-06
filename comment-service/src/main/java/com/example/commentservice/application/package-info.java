@@ -1,4 +1,6 @@
 @org.springframework.modulith.ApplicationModule(
+        id = "comments.application",
+        displayName = "Comment application",
         allowedDependencies = {"domain"}
 )
 /**

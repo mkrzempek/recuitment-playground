@@ -1,8 +1,11 @@
 package com.example.moderationservice.domain;
 
+import org.jmolecules.ddd.annotation.Service;
+
 import java.util.List;
 import java.util.Locale;
 
+@Service
 public final class CommentModerationPolicy {
     private final List<String> offendingWords;
 

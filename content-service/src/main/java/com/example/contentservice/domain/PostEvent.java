@@ -1,8 +1,18 @@
 package com.example.contentservice.domain;
 
+import org.jmolecules.event.annotation.DomainEvent;
+
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Immutable post domain event.
+ *
+ * <p>UPDATED events retain both previous and new values so the UI and audit history can
+ * explain exactly what changed. The unique post ID/version pair defines event ordering
+ * and optimistic concurrency at the persistence boundary.
+ */
+@DomainEvent
 public record PostEvent(
         UUID eventId,
         Long postId,

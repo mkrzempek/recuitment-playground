@@ -1,4 +1,8 @@
-@org.springframework.modulith.ApplicationModule(allowedDependencies = {})
+@org.springframework.modulith.ApplicationModule(
+        id = "posts.domain",
+        displayName = "Post domain",
+        allowedDependencies = {}
+)
 /**
  * Domain objects for blog posts.
  *

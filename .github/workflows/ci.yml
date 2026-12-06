@@ -98,21 +98,85 @@ jobs:
               <meta name="viewport" content="width=device-width, initial-scale=1">
               <title>Spring Modulith Documentation</title>
               <style>
-                body { font-family: system-ui, sans-serif; max-width: 960px; margin: 40px auto; padding: 0 20px; }
-                a { color: #0969da; }
+                :root { color-scheme: light; }
+                body { font-family: system-ui, -apple-system, sans-serif; max-width: 1180px; margin: 0 auto; padding: 40px 24px 80px; background: #f6f8fa; color: #1f2328; }
+                h1, h2 { margin-top: 0; }
+                .hero { background: #fff; border: 1px solid #d0d7de; border-radius: 12px; padding: 28px; margin-bottom: 24px; }
+                .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+                .card { background: #fff; border: 1px solid #d0d7de; border-radius: 10px; padding: 20px; }
+                .card h2 { font-size: 1.15rem; }
+                a { color: #0969da; text-decoration: none; }
+                a:hover { text-decoration: underline; }
+                ul { padding-left: 20px; }
+                code { background: #eff1f3; padding: 2px 5px; border-radius: 4px; }
+                .muted { color: #59636e; }
               </style>
             </head>
             <body>
-              <h1>Spring Modulith Documentation</h1>
-              <ul>
-                <li><a href="comment-service/all-docs.html">comment-service</a></li>
-                <li><a href="content-service/all-docs.html">content-service</a></li>
-                <li><a href="moderation-service/all-docs.html">moderation-service</a></li>
-              </ul>
+              <section class="hero">
+                <h1>Compound Blog Architecture</h1>
+                <p class="muted">Generated from Spring Modulith application modules, DDD metadata, package boundaries, and architecture tests.</p>
+              </section>
+              <div class="grid">
+                <article class="card">
+                  <h2>Comment Service</h2>
+                  <p>Comment aggregate, PENDING/PUBLISHED/BLOCKED lifecycle, moderation saga, inbox deduplication, and transactional event publication.</p>
+                  <ul>
+                    <li><a href="comment-service/all-docs.html">Application module overview</a></li>
+                    <li><a href="comment-service/module-comments.domain.html">Domain module canvas</a></li>
+                    <li><a href="comment-service/module-comments.application.html">Application module canvas</a></li>
+                    <li><a href="comment-service/module-comments.infrastructure.html">Infrastructure module canvas</a></li>
+                  </ul>
+                </article>
+                <article class="card">
+                  <h2>Content Service</h2>
+                  <p>CQRS post management backed by append-only <code>PostEvent</code> streams with aggregate replay and audit-history reads.</p>
+                  <ul>
+                    <li><a href="content-service/all-docs.html">Application module overview</a></li>
+                    <li><a href="content-service/module-posts.domain.html">Post domain canvas</a></li>
+                    <li><a href="content-service/module-posts.application.html">Post application canvas</a></li>
+                    <li><a href="content-service/module-posts.infrastructure.html">Post infrastructure canvas</a></li>
+                  </ul>
+                </article>
+                <article class="card">
+                  <h2>Moderation Service</h2>
+                  <p>CommentText and ModerationPolicy domain behavior with validated/blocked reply event externalization.</p>
+                  <ul>
+                    <li><a href="moderation-service/all-docs.html">Application module overview</a></li>
+                    <li><a href="moderation-service/module-moderation.domain.html">Moderation domain canvas</a></li>
+                    <li><a href="moderation-service/module-moderation.application.html">Moderation application canvas</a></li>
+                    <li><a href="moderation-service/module-moderation.infrastructure.html">Moderation infrastructure canvas</a></li>
+                  </ul>
+                </article>
+              </div>
+              <section class="card" style="margin-top:16px">
+                <h2>Cross-service event flow</h2>
+                <p><code>CommentPostedEvent</code> → moderation policy → <code>CommentValidatedEvent</code> or <code>CommentBlockedEvent</code> → comment aggregate transition.</p>
+              </section>
+              <section class="card" style="margin-top:16px">
+                <h2>Architecture constraints</h2>
+                <p>API depends on application, application depends on domain, and infrastructure implements domain/application ports. Forbidden package dependencies fail the corresponding OnionArchitectureTest.</p>
+                <p><a href="README.html">Project documentation</a></p>
+              </section>
             </body>
           </html>
           EOF
           cp README.md site/modulith/README.md
+          python3 - <<'PY'
+          from html import escape
+          from pathlib import Path
+
+          text = escape(Path("README.md").read_text(encoding="utf-8"))
+          Path("site/modulith/README.html").write_text(
+              "<!doctype html><html><head><meta charset=\"utf-8\">"
+              "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+              "<title>Project documentation</title>"
+              "<style>body{font-family:system-ui,sans-serif;max-width:960px;margin:40px auto;padding:0 24px}"
+              "pre{white-space:pre-wrap;font-family:inherit;line-height:1.55}</style></head>"
+              "<body><a href=\"./\">← Architecture overview</a><pre>" + text + "</pre></body></html>",
+              encoding="utf-8",
+          )
+          PY
 
       - name: Upload GitHub Pages content
         if: github.event_name == 'push'

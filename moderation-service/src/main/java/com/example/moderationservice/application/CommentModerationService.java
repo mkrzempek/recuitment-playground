@@ -12,6 +12,9 @@ import java.util.UUID;
 @Service
 /**
  * Application use case for moderating a posted comment and emitting a reply.
+ *
+ * <p>The use case converts command data into a domain CommentText, applies the moderation
+ * policy, derives a deterministic reply event ID, and publishes one validated or blocked event.
  */
 public class CommentModerationService {
     private final CommentModerationPolicy moderationPolicy;

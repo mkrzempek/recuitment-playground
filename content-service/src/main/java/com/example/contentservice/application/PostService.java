@@ -12,7 +12,8 @@ import java.util.List;
  * Application service orchestrating post CRUD use cases.
  *
  * The application layer coordinates repository operations and keeps workflow logic
- * outside API adapters and entities.
+ * outside API adapters and entities. Write operations append aggregate events; read operations
+ * return application PostView DTOs and history views.
  */
 public class PostService {
     private final PostRepository postRepository;

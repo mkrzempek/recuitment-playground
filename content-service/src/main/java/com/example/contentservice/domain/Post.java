@@ -1,5 +1,7 @@
 package com.example.contentservice.domain;
 
+import org.jmolecules.ddd.annotation.AggregateRoot;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -7,9 +9,10 @@ import java.util.List;
 /**
  * Aggregate root for a blog post within the content context.
  *
- * Even in simple CRUD examples, aggregate encapsulation demonstrates where
- * invariants and state changes should live in DDD.
+ * <p>The aggregate validates post fields and emits immutable CREATED, UPDATED, and DELETED
+ * events. State is reconstructed through replay rather than loaded from a mutable post table.
  */
+@AggregateRoot
 public class Post {
     private Long id;
 

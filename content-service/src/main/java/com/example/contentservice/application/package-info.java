@@ -1,4 +1,6 @@
 @org.springframework.modulith.ApplicationModule(
+        id = "posts.application",
+        displayName = "Post application",
         allowedDependencies = {"domain"}
 )
 /**

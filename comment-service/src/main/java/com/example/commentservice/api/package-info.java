@@ -1,4 +1,6 @@
 @org.springframework.modulith.ApplicationModule(
+        id = "comments.api",
+        displayName = "Comment REST API",
         allowedDependencies = {"application"}
 )
 /**
