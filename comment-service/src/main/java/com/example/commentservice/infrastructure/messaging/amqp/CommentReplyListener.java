@@ -8,20 +8,12 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.amqp.support.AmqpHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.Payload;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-import java.util.UUID;
 import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 
 @Component
-@ConditionalOnProperty(name = "messaging.transport", havingValue = "amqp", matchIfMissing = true)
-/**
- * Infrastructure listener consuming moderation replies from RabbitMQ.
- *
- * As an adapter it converts messaging payloads into application decisions and
- * delegates invariant enforcement to the aggregate workflow.
- */
 public class CommentReplyListener {
     private final CommentApplicationService commentApplicationService;
     private final ObjectMapper objectMapper;
@@ -42,6 +34,7 @@ public class CommentReplyListener {
                     ? UUID.fromString(json.get("eventId").asText())
                     : UUID.nameUUIDFromBytes(
                             (routingKey + ":" + commentId).getBytes(StandardCharsets.UTF_8));
+
             if ("comment.validated".equals(routingKey)) {
                 commentApplicationService.applyModeration(
                         new ModerationDecision(eventId, commentId, null, false));

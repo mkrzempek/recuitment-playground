@@ -1,12 +1,16 @@
 package com.example.commentservice;
 
+import com.example.commentservice.application.CommentPublishedEvent;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.MediaType;
+import org.springframework.modulith.events.CompletedEventPublications;
+import org.springframework.modulith.events.IncompleteEventPublications;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -14,6 +18,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.containers.RabbitMQContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -52,6 +58,15 @@ class CommentServiceIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private CompletedEventPublications completedEventPublications;
+
+    @Autowired
+    private IncompleteEventPublications incompleteEventPublications;
+
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
+
     @Test
     void createsPendingCommentAndReadsItBack() throws Exception {
         String response = mockMvc.perform(post("/api/comments")
@@ -77,5 +92,17 @@ class CommentServiceIntegrationTest {
                             result.getResponse().getContentAsString());
                     assertThat(readBack.get("status").asText()).isEqualTo("PENDING");
                 });
+    }
+
+    @Test
+    void exposesCompletedAndIncompletePublicationSupport() {
+        UUID commentId = UUID.randomUUID();
+        eventPublisher.publishEvent(new CommentPublishedEvent(
+                commentId, "published-post", "Ada", "Approved"));
+
+        assertThat(completedEventPublications).isNotNull();
+        assertThat(incompleteEventPublications).isNotNull();
+        assertThat(completedEventPublications.findAll())
+                .hasOnlyElementsOfType(org.springframework.modulith.events.EventPublication.class);
     }
 }

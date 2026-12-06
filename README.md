@@ -12,7 +12,7 @@ Each Spring service is split into **API**, **application**, **domain**, and **in
   - Why: this layer coordinates workflows (load aggregate, call domain behavior, persist, emit integration intent) without placing orchestration in controllers.
 - **api**: REST controllers and HTTP error mapping.
   - Why: transport-specific concerns stay at the edge and do not leak into domain code.
-- **infrastructure**: JPA and RabbitMQ/JMS adapters (queues, listeners, and event externalization).
+- **infrastructure**: JPA and RabbitMQ adapters (queues, listeners, and event externalization).
   - Why: external technology changes should affect outer layers, not business rules.
 
 Layer boundaries are enforced in tests with **Spring Modulith module declarations** and
@@ -33,7 +33,7 @@ In `comment-service`, `Comment` is the aggregate root. New comments are saved wi
 ## Event flow
 
 1. `POST /api/comments` creates a comment with status `PENDING` and registers `CommentPostedEvent` in Spring Modulith's event publication registry in the same transaction.
-2. A transport-specific application-module listener publishes `CommentPostedEvent` to RabbitMQ or JMS after transaction commit.
+2. Spring Modulith externalizes `CommentPostedEvent` to RabbitMQ after transaction commit.
 3. Moderation consumes `CommentPosted`, checks configurable offending words, and sends `CommentValidated` or `CommentBlocked`.
 4. The comment aggregate transaction processes the reply. Valid comments become `PUBLISHED` and register `CommentPublishedEvent`; blocked comments become `BLOCKED` with no published event.
 
@@ -45,21 +45,9 @@ The comment service stores reply IDs in `moderation_reply_inbox`. A unique datab
 constraint plus the aggregate state check make repeated deliveries harmless even across
 process restarts or broker redeliveries.
 
-### Messaging transport alternative
-
-Comment and moderation services support Spring AMQP by default. Set
-`MESSAGING_TRANSPORT=jms` on both services to use RabbitMQ through the JMS API instead:
-
-```yaml
-MESSAGING_TRANSPORT: jms
-SPRING_RABBITMQ_HOST: rabbitmq
-SPRING_RABBITMQ_PORT: 5672
-SPRING_RABBITMQ_USERNAME: guest
-SPRING_RABBITMQ_PASSWORD: guest
-SPRING_RABBITMQ_VIRTUAL_HOST: /
-```
-
-Both services must use the same transport. The AMQP mode uses the `blog.events` topic exchange and routing keys; the JMS mode uses RabbitMQ queues named `comment.posted`, `comment.validated`, and `comment.blocked`.
+Comment and moderation services use Spring AMQP/RabbitMQ exclusively. Comment events
+use the `blog.events` topic exchange; moderation replies use routing keys
+`comment.validated` and `comment.blocked`.
 
 ## Start with Docker Compose
 
@@ -102,6 +90,34 @@ mvn test
 ```
 
 The comment Testcontainers integration test runs against Docker when Docker is available. Individual modules can also be tested with `cd <module> && mvn test`.
+
+### Modulith event testing
+
+The comment application module tests verify published domain events with
+`AssertablePublishedEvents`, including `CommentPostedEvent` for creation and
+`CommentPublishedEvent` for approved moderation. The integration test also exposes
+Spring Modulith's `CompletedEventPublications` and `IncompleteEventPublications`
+services so publication registry behavior can be tested independently from AMQP delivery.
+
+## Modulith documentation
+
+Each microservice has a `ModulithDocumentationTest` that uses Spring Modulith's
+`Documenter` to generate:
+
+- an overview PlantUML component diagram
+- individual module component diagrams
+- Application Module Canvases
+- an aggregate `all-docs.adoc`
+
+Run `mvn test` in a service, for example:
+
+```bash
+cd comment-service
+mvn -Dtest=ModulithDocumentationTest test
+```
+
+Generated files are written relative to the service module under
+`target/modulith-docs/`.
 
 ## Main REST endpoints
 
