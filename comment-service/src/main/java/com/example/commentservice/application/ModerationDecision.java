@@ -8,5 +8,5 @@ import java.util.UUID;
  * A dedicated decision object decouples reply transport from aggregate mutation
  * logic, improving clarity and idempotent handling.
  */
-public record ModerationDecision(UUID commentId, String reason, boolean blocked) {
+public record ModerationDecision(UUID eventId, UUID commentId, String reason, boolean blocked) {
 }

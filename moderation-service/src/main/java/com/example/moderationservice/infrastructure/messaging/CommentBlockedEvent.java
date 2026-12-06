@@ -8,5 +8,5 @@ import java.util.UUID;
  * Infrastructure-level event records isolate wire contracts from policy
  * implementation and simplify adapter testing.
  */
-public record CommentBlockedEvent(UUID commentId, String reason) {
+public record CommentBlockedEvent(UUID eventId, UUID commentId, String reason) {
 }

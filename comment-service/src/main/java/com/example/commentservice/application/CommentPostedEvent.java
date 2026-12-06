@@ -8,5 +8,5 @@ import java.util.UUID;
  * Representing integration intent as a value object keeps contracts explicit and
  * separate from persistence models.
  */
-public record CommentPostedEvent(UUID commentId, String postId, String author, String content) {
+public record CommentPostedEvent(UUID eventId, UUID commentId, String postId, String author, String content) {
 }

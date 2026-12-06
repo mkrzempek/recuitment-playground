@@ -30,6 +30,7 @@ public class JmsCommentModerationListener {
             CommentPostedEvent event = objectMapper.readValue(
                     message.getText(), CommentPostedEvent.class);
             moderationApplicationService.moderate(new ModerateCommentCommand(
+                    event.eventId(),
                     event.commentId(),
                     event.postId(),
                     event.author(),

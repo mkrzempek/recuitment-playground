@@ -8,5 +8,5 @@ import java.util.UUID;
  * Using a dedicated DTO keeps message contracts explicit and independent from any
  * internal entity design.
  */
-public record CommentPostedEvent(UUID commentId, String postId, String author, String content) {
+public record CommentPostedEvent(UUID eventId, UUID commentId, String postId, String author, String content) {
 }

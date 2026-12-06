@@ -24,14 +24,14 @@ public class RabbitModerationReplyPublisher implements ModerationReplyPort {
     }
 
     @Override
-    public void publishValidated(UUID commentId) {
-        String payload = toJson(new CommentValidatedEvent(commentId));
+    public void publishValidated(UUID eventId, UUID commentId) {
+        String payload = toJson(new CommentValidatedEvent(eventId, commentId));
         rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE, "comment.validated", payload);
     }
 
     @Override
-    public void publishBlocked(UUID commentId, String reason) {
-        String payload = toJson(new CommentBlockedEvent(commentId, reason));
+    public void publishBlocked(UUID eventId, UUID commentId, String reason) {
+        String payload = toJson(new CommentBlockedEvent(eventId, commentId, reason));
         rabbitTemplate.convertAndSend(RabbitConfig.EXCHANGE, "comment.blocked", payload);
     }
 

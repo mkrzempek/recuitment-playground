@@ -39,6 +39,12 @@ In `comment-service`, `Comment` is the aggregate root. New comments are saved wi
 
 Duplicate moderation replies are harmless because moderation can only change a comment while it is `PENDING`.
 
+Moderation replies are also deduplicated durably. The posted event carries a stable
+`eventId`; approved and blocked replies derive a deterministic reply `eventId`.
+The comment service stores reply IDs in `moderation_reply_inbox`. A unique database
+constraint plus the aggregate state check make repeated deliveries harmless even across
+process restarts or broker redeliveries.
+
 ### Messaging transport alternative
 
 Comment and moderation services support Spring AMQP by default. Set

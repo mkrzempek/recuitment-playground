@@ -24,15 +24,15 @@ public class JmsModerationReplyPublisher implements ModerationReplyPort {
     }
 
     @Override
-    public void publishValidated(UUID commentId) {
+    public void publishValidated(UUID eventId, UUID commentId) {
         jmsTemplate.convertAndSend("comment.validated",
-                toJson(new CommentValidatedEvent(commentId)));
+                toJson(new CommentValidatedEvent(eventId, commentId)));
     }
 
     @Override
-    public void publishBlocked(UUID commentId, String reason) {
+    public void publishBlocked(UUID eventId, UUID commentId, String reason) {
         jmsTemplate.convertAndSend("comment.blocked",
-                toJson(new CommentBlockedEvent(commentId, reason)));
+                toJson(new CommentBlockedEvent(eventId, commentId, reason)));
     }
 
     private String toJson(Object payload) {

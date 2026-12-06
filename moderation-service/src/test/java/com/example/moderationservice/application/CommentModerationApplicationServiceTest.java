@@ -19,10 +19,13 @@ class CommentModerationApplicationServiceTest {
         UUID commentId = UUID.randomUUID();
 
         applicationService.moderate(new ModerateCommentCommand(
-                commentId, "post-1", "Ada", "This is spam"
+                UUID.randomUUID(), commentId, "post-1", "Ada", "This is spam"
         ));
 
-        verify(moderationReplyPort).publishBlocked(commentId, "Comment contains offending word: spam");
+        verify(moderationReplyPort).publishBlocked(
+                org.mockito.ArgumentMatchers.any(UUID.class),
+                org.mockito.ArgumentMatchers.eq(commentId),
+                org.mockito.ArgumentMatchers.eq("Comment contains offending word: spam"));
         verifyNoMoreInteractions(moderationReplyPort);
     }
 
@@ -31,10 +34,12 @@ class CommentModerationApplicationServiceTest {
         UUID commentId = UUID.randomUUID();
 
         applicationService.moderate(new ModerateCommentCommand(
-                commentId, "post-1", "Ada", "This is a thoughtful comment"
+                UUID.randomUUID(), commentId, "post-1", "Ada", "This is a thoughtful comment"
         ));
 
-        verify(moderationReplyPort).publishValidated(commentId);
+        verify(moderationReplyPort).publishValidated(
+                org.mockito.ArgumentMatchers.any(UUID.class),
+                org.mockito.ArgumentMatchers.eq(commentId));
         verifyNoMoreInteractions(moderationReplyPort);
     }
 }

@@ -12,6 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
+import java.nio.charset.StandardCharsets;
 
 @Component
 @ConditionalOnProperty(name = "messaging.transport", havingValue = "amqp", matchIfMissing = true)
@@ -37,13 +38,17 @@ public class CommentReplyListener {
         try {
             JsonNode json = objectMapper.readTree(payload);
             UUID commentId = UUID.fromString(json.get("commentId").asText());
+            UUID eventId = json.has("eventId")
+                    ? UUID.fromString(json.get("eventId").asText())
+                    : UUID.nameUUIDFromBytes(
+                            (routingKey + ":" + commentId).getBytes(StandardCharsets.UTF_8));
             if ("comment.validated".equals(routingKey)) {
                 commentApplicationService.applyModeration(
-                        new ModerationDecision(commentId, null, false));
+                        new ModerationDecision(eventId, commentId, null, false));
             } else if ("comment.blocked".equals(routingKey)) {
                 String reason = json.has("reason") ? json.get("reason").asText() : null;
                 commentApplicationService.applyModeration(
-                        new ModerationDecision(commentId, reason, true));
+                        new ModerationDecision(eventId, commentId, reason, true));
             }
         } catch (Exception exception) {
             throw new IllegalArgumentException("Could not process moderation reply event", exception);

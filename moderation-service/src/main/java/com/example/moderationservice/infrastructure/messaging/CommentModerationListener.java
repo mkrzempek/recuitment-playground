@@ -30,6 +30,7 @@ public class CommentModerationListener {
         try {
             CommentPostedEvent event = objectMapper.readValue(payload, CommentPostedEvent.class);
             moderationApplicationService.moderate(new ModerateCommentCommand(
+                    event.eventId(),
                     event.commentId(),
                     event.postId(),
                     event.author(),

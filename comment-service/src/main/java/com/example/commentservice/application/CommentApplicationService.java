@@ -4,6 +4,7 @@ import com.example.commentservice.domain.Comment;
 import com.example.commentservice.domain.CommentRepository;
 import com.example.commentservice.domain.OutboxEvent;
 import com.example.commentservice.domain.OutboxRepository;
+import com.example.commentservice.domain.ModerationReplyRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
@@ -23,13 +24,16 @@ public class CommentApplicationService {
     private final CommentRepository commentRepository;
     private final OutboxRepository outboxRepository;
     private final ObjectMapper objectMapper;
+    private final ModerationReplyRepository moderationReplyRepository;
 
     public CommentApplicationService(CommentRepository commentRepository,
                                      OutboxRepository outboxRepository,
-                                     ObjectMapper objectMapper) {
+                                     ObjectMapper objectMapper,
+                                     ModerationReplyRepository moderationReplyRepository) {
         this.commentRepository = commentRepository;
         this.outboxRepository = outboxRepository;
         this.objectMapper = objectMapper;
+        this.moderationReplyRepository = moderationReplyRepository;
     }
 
     @Transactional
@@ -39,7 +43,8 @@ public class CommentApplicationService {
         Comment saved = commentRepository.save(comment);
 
         CommentPostedEvent event = new CommentPostedEvent(
-                saved.getId(), saved.getPostId(), saved.getAuthor(), saved.getContent());
+                UUID.randomUUID(), saved.getId(), saved.getPostId(),
+                saved.getAuthor(), saved.getContent());
         outboxRepository.save(new OutboxEvent(
                 saved.getId(), "comment.posted", toJson(event)));
         return CommentView.from(saved);
@@ -49,6 +54,9 @@ public class CommentApplicationService {
     public boolean applyModeration(ModerationDecision decision) {
         return commentRepository.findById(decision.commentId())
                 .map(comment -> {
+                    if (!moderationReplyRepository.tryRecord(decision.eventId())) {
+                        return false;
+                    }
                     boolean changed;
                     if (decision.blocked()) {
                         changed = comment.block(decision.reason());

@@ -3,7 +3,7 @@ package com.example.moderationservice.application;
 import java.util.UUID;
 
 public interface ModerationReplyPort {
-    void publishValidated(UUID commentId);
+    void publishValidated(UUID eventId, UUID commentId);
 
-    void publishBlocked(UUID commentId, String reason);
+    void publishBlocked(UUID eventId, UUID commentId, String reason);
 }

@@ -8,5 +8,5 @@ import java.util.UUID;
  * This separate contract clarifies inter-service communication and prevents tight
  * coupling to comment-service persistence model.
  */
-public record CommentValidatedEvent(UUID commentId) {
+public record CommentValidatedEvent(UUID eventId, UUID commentId) {
 }
