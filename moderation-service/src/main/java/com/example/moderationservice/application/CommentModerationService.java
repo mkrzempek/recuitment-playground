@@ -3,6 +3,7 @@ package com.example.moderationservice.application;
 import com.example.moderationservice.domain.ModerationResult;
 import com.example.moderationservice.domain.CommentModerationPolicy;
 import com.example.moderationservice.domain.CommentText;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -14,12 +15,12 @@ import java.util.UUID;
  */
 public class CommentModerationService {
     private final CommentModerationPolicy moderationPolicy;
-    private final ModerationReplyPort moderationReplyPort;
+    private final ApplicationEventPublisher eventPublisher;
 
     public CommentModerationService(CommentModerationPolicy moderationPolicy,
-                                    ModerationReplyPort moderationReplyPort) {
+                                    ApplicationEventPublisher eventPublisher) {
         this.moderationPolicy = moderationPolicy;
-        this.moderationReplyPort = moderationReplyPort;
+        this.eventPublisher = eventPublisher;
     }
 
     public void moderate(ModerateCommentCommand command) {
@@ -27,10 +28,12 @@ public class CommentModerationService {
                 new CommentText(command.content()));
         UUID replyEventId = deriveReplyEventId(command.postedEventId(), command.commentId(), result);
         if (result.blocked()) {
-            moderationReplyPort.publishBlocked(replyEventId, command.commentId(), result.reason());
+            eventPublisher.publishEvent(new CommentBlockedEvent(
+                    replyEventId, command.commentId(), result.reason()));
             return;
         }
-        moderationReplyPort.publishValidated(replyEventId, command.commentId());
+        eventPublisher.publishEvent(new CommentValidatedEvent(
+                replyEventId, command.commentId()));
     }
 
     private UUID deriveReplyEventId(UUID postedEventId, UUID commentId, ModerationResult result) {
