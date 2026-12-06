@@ -91,6 +91,16 @@ mvn test
 
 The comment Testcontainers integration test runs against Docker when Docker is available. Individual modules can also be tested with `cd <module> && mvn test`.
 
+## GitHub Actions CI
+
+The `.github/workflows/ci.yml` pipeline runs on pushes and pull requests:
+
+- builds and verifies all Maven modules with Java 17
+- runs Testcontainers/PostgreSQL/RabbitMQ integration tests
+- builds the React application with Node 20
+- generates and uploads Spring Modulith documentation
+- builds and smoke-tests the full Docker Compose stack
+
 ### Modulith event testing
 
 The comment application module tests verify published domain events with
