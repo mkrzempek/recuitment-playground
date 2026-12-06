@@ -68,12 +68,27 @@ jobs:
             -pl comment-service,content-service,moderation-service \
             -Dtest=ModulithDocumentationTest test
 
+      - name: Install Asciidoctor and PlantUML
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y graphviz plantuml
+          sudo gem install asciidoctor asciidoctor-diagram --no-document
+
       - name: Prepare Modulith documentation site
         run: |
           mkdir -p site/modulith
           cp -R comment-service/target/modulith-docs site/modulith/comment-service
           cp -R content-service/target/modulith-docs site/modulith/content-service
           cp -R moderation-service/target/modulith-docs site/modulith/moderation-service
+          find site/modulith -name '*.adoc' -print0 |
+            while IFS= read -r -d '' file; do
+              asciidoctor \
+                -r asciidoctor-diagram \
+                -a plantuml-format=svg \
+                -a source-highlighter=highlight.js \
+                -o "${file%.adoc}.html" \
+                "$file"
+            done
           cat > site/modulith/index.html <<'EOF'
           <!doctype html>
           <html lang="en">
@@ -89,9 +104,9 @@ jobs:
             <body>
               <h1>Spring Modulith Documentation</h1>
               <ul>
-                <li><a href="comment-service/all-docs.adoc">comment-service</a></li>
-                <li><a href="content-service/all-docs.adoc">content-service</a></li>
-                <li><a href="moderation-service/all-docs.adoc">moderation-service</a></li>
+                <li><a href="comment-service/all-docs.html">comment-service</a></li>
+                <li><a href="content-service/all-docs.html">content-service</a></li>
+                <li><a href="moderation-service/all-docs.html">moderation-service</a></li>
               </ul>
             </body>
           </html>
