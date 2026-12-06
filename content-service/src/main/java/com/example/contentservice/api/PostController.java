@@ -1,6 +1,7 @@
 package com.example.contentservice.api;
 
 import com.example.contentservice.application.PostService;
+import com.example.contentservice.application.PostHistoryView;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -67,5 +68,10 @@ public class PostController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deletePost(@PathVariable Long id) {
         postService.delete(id);
+    }
+
+    @GetMapping("/{id}/history")
+    public List<PostHistoryView> getPostHistory(@PathVariable Long id) {
+        return postService.findHistory(id);
     }
 }

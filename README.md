@@ -112,6 +112,7 @@ Content service:
 - `GET /api/posts/{id}`
 - `PUT /api/posts/{id}`
 - `DELETE /api/posts/{id}`
+- `GET /api/posts/{id}/history`
 
 Comment service:
 

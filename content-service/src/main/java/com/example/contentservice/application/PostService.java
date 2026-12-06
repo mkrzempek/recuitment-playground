@@ -46,7 +46,9 @@ public class PostService {
     @Transactional
     public PostView update(Long id, String title, String body, String author) {
         Post post = loadById(id);
-        post.update(title, body, author);
+        if (!post.update(title, body, author)) {
+            return PostView.from(post);
+        }
         return PostView.from(postRepository.save(post));
     }
 
@@ -54,6 +56,17 @@ public class PostService {
     public void delete(Long id) {
         Post post = loadById(id);
         postRepository.delete(post);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PostHistoryView> findHistory(Long id) {
+        List<PostHistoryView> history = postRepository.findHistory(id).stream()
+                .map(PostHistoryView::from)
+                .toList();
+        if (history.isEmpty()) {
+            throw new IllegalArgumentException("Post not found: " + id);
+        }
+        return history;
     }
 
 }
