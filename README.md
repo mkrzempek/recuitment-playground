@@ -12,7 +12,7 @@ Each Spring service is split into **API**, **application**, **domain**, and **in
   - Why: this layer coordinates workflows (load aggregate, call domain behavior, persist, emit integration intent) without placing orchestration in controllers.
 - **api**: REST controllers and HTTP error mapping.
   - Why: transport-specific concerns stay at the edge and do not leak into domain code.
-- **infrastructure**: JPA and RabbitMQ adapters (queues, listeners, outbox publishing).
+- **infrastructure**: JPA and RabbitMQ/JMS adapters (queues, listeners, and event externalization).
   - Why: external technology changes should affect outer layers, not business rules.
 
 Layer boundaries are enforced in tests with **Spring Modulith module declarations** and
@@ -20,22 +20,22 @@ Layer boundaries are enforced in tests with **Spring Modulith module declaration
 
 ### Why aggregate transaction boundaries matter here
 
-In `comment-service`, `Comment` is the aggregate root. New comments are saved with `PENDING` status and an outbox event in one transaction. Moderation replies update the same aggregate transactionally to `PUBLISHED` or `BLOCKED`. This prevents partial updates and demonstrates the core DDD idea that one aggregate controls consistency inside its boundary.
+In `comment-service`, `Comment` is the aggregate root. New comments are saved with `PENDING` status and Spring Modulith registers a `CommentPostedEvent` in the same transaction. Moderation replies update the same aggregate transactionally to `PUBLISHED` or `BLOCKED`. This prevents partial updates and demonstrates the core DDD idea that one aggregate controls consistency inside its boundary.
 
 ## Components
 
 - `content-service` (8083): PostgreSQL-backed CRUD for blog posts.
-- `comment-service` (8081): PostgreSQL-backed comment aggregate, transactional moderation replies, and a durable transactional outbox.
+- `comment-service` (8081): PostgreSQL-backed comment aggregate, transactional moderation replies, and Spring Modulith event publication registry.
 - `moderation-service` (8082): Spring AMQP consumer that validates comment text and returns a validated or blocked event.
 - `web-app` (3000): React UI served by Nginx.
 - RabbitMQ management UI: <http://localhost:15672> (`guest` / `guest`)
 
 ## Event flow
 
-1. `POST /api/comments` creates a comment with status `PENDING` and inserts a `CommentPosted` record into the comment outbox in the same transaction.
-2. The outbox publisher sends `CommentPosted` to the `blog.events` topic exchange using routing key `comment.posted`.
+1. `POST /api/comments` creates a comment with status `PENDING` and registers `CommentPostedEvent` in Spring Modulith's event publication registry in the same transaction.
+2. A transport-specific application-module listener publishes `CommentPostedEvent` to RabbitMQ or JMS after transaction commit.
 3. Moderation consumes `CommentPosted`, checks configurable offending words, and sends `CommentValidated` or `CommentBlocked`.
-4. The comment aggregate transaction processes the reply. Valid comments become `PUBLISHED` and a `CommentPublished` outbox record is added; blocked comments become `BLOCKED` with no published event.
+4. The comment aggregate transaction processes the reply. Valid comments become `PUBLISHED` and register `CommentPublishedEvent`; blocked comments become `BLOCKED` with no published event.
 
 Duplicate moderation replies are harmless because moderation can only change a comment while it is `PENDING`.
 

@@ -44,7 +44,6 @@ class CommentServiceIntegrationTest {
         registry.add("spring.rabbitmq.port", rabbit::getAmqpPort);
         registry.add("spring.rabbitmq.username", rabbit::getAdminUsername);
         registry.add("spring.rabbitmq.password", rabbit::getAdminPassword);
-        registry.add("outbox.publish-delay-ms", () -> "60000");
     }
 
     @Autowired

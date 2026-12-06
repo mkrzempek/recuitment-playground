@@ -2,6 +2,11 @@ server:
   port: 8081
 
 spring:
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: true
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/commentdb}
     username: ${SPRING_DATASOURCE_USERNAME:blog}
@@ -24,6 +29,3 @@ messaging:
   transport: ${MESSAGING_TRANSPORT:amqp}
   rabbitmq:
     virtual-host: ${SPRING_RABBITMQ_VIRTUAL_HOST:/}
-
-outbox:
-  publish-delay-ms: ${OUTBOX_PUBLISH_DELAY_MS:1000}

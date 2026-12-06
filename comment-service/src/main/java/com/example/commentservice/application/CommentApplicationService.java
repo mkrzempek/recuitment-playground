@@ -2,11 +2,8 @@ package com.example.commentservice.application;
 
 import com.example.commentservice.domain.Comment;
 import com.example.commentservice.domain.CommentRepository;
-import com.example.commentservice.domain.OutboxEvent;
-import com.example.commentservice.domain.OutboxRepository;
 import com.example.commentservice.domain.ModerationReplyRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,18 +19,15 @@ import java.util.UUID;
  */
 public class CommentApplicationService {
     private final CommentRepository commentRepository;
-    private final OutboxRepository outboxRepository;
-    private final ObjectMapper objectMapper;
     private final ModerationReplyRepository moderationReplyRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public CommentApplicationService(CommentRepository commentRepository,
-                                     OutboxRepository outboxRepository,
-                                     ObjectMapper objectMapper,
-                                     ModerationReplyRepository moderationReplyRepository) {
+                                     ModerationReplyRepository moderationReplyRepository,
+                                     ApplicationEventPublisher eventPublisher) {
         this.commentRepository = commentRepository;
-        this.outboxRepository = outboxRepository;
-        this.objectMapper = objectMapper;
         this.moderationReplyRepository = moderationReplyRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -45,8 +39,7 @@ public class CommentApplicationService {
         CommentPostedEvent event = new CommentPostedEvent(
                 UUID.randomUUID(), saved.getId(), saved.getPostId(),
                 saved.getAuthor(), saved.getContent());
-        outboxRepository.save(new OutboxEvent(
-                saved.getId(), "comment.posted", toJson(event)));
+        eventPublisher.publishEvent(event);
         return CommentView.from(saved);
     }
 
@@ -72,8 +65,7 @@ public class CommentApplicationService {
                         CommentPublishedEvent event = new CommentPublishedEvent(
                                 comment.getId(), comment.getPostId(),
                                 comment.getAuthor(), comment.getContent());
-                        outboxRepository.save(new OutboxEvent(
-                                comment.getId(), "comment.published", toJson(event)));
+                        eventPublisher.publishEvent(event);
                     }
                     return true;
                 })
@@ -101,11 +93,4 @@ public class CommentApplicationService {
                 .toList();
     }
 
-    private String toJson(Object event) {
-        try {
-            return objectMapper.writeValueAsString(event);
-        } catch (JsonProcessingException exception) {
-            throw new IllegalStateException("Could not serialize event", exception);
-        }
-    }
 }
