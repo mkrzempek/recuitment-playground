@@ -24,6 +24,7 @@ spring:
     pub-sub-domain: false
   flyway:
     enabled: true
+    repair: ${SPRING_FLYWAY_REPAIR:true}
 
 messaging:
   transport: ${MESSAGING_TRANSPORT:amqp}
