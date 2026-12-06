@@ -1,63 +1,145 @@
 # Compound Spring Boot Blog
 
-A small event-driven blog application consisting of three Spring Boot microservices and a React/Bootstrap web app.
+A three-service Spring Boot application with a React/Bootstrap UI, PostgreSQL persistence,
+RabbitMQ messaging, Spring Modulith boundaries, and architecture tests.
 
-## DDD + onion architecture map (for beginners)
+## Services
 
-Each Spring service is split into **API**, **application**, **domain**, and **infrastructure** layers:
+| Service | Port | Responsibility |
+|---|---:|---|
+| `content-service` | 8083 | Post CQRS and event-sourced post history |
+| `comment-service` | 8081 | Comment aggregate, moderation saga, and deduplication |
+| `moderation-service` | 8082 | Comment moderation policy and moderation replies |
+| `web-app` | 3000 | React UI served by Nginx |
+| PostgreSQL | 5432 | Service databases |
+| RabbitMQ | 5672 / 15672 | AMQP messaging and management UI |
 
-- **domain**: aggregates, value objects, and repository abstractions with business language.
-  - Why: DDD keeps core rules independent from frameworks so rules are easier to test and evolve.
-- **application**: use-case orchestration and transaction boundaries.
-  - Why: this layer coordinates workflows (load aggregate, call domain behavior, persist, emit integration intent) without placing orchestration in controllers.
-- **api**: REST controllers and HTTP error mapping.
-  - Why: transport-specific concerns stay at the edge and do not leak into domain code.
-- **infrastructure**: JPA and RabbitMQ adapters (queues, listeners, and event externalization).
-  - Why: external technology changes should affect outer layers, not business rules.
+## Architecture
 
-Layer boundaries are enforced in tests with **Spring Modulith module declarations** and
-`OnionArchitectureTest` in each microservice, so forbidden layer dependencies fail the build.
+Each Java service follows onion/DDD layering:
 
-### Why aggregate transaction boundaries matter here
+- **domain** contains aggregates, value objects, domain policies, and repository ports.
+- **application** coordinates use cases, transactions, commands, views, and outbound ports.
+- **api** contains REST controllers and HTTP-specific DTOs.
+- **infrastructure** contains JPA, Spring Data, RabbitMQ, messaging configuration, and adapters.
 
-In `comment-service`, `Comment` is the aggregate root. New comments are saved with `PENDING` status and Spring Modulith registers a `CommentPostedEvent` in the same transaction. Moderation replies update the same aggregate transactionally to `PUBLISHED` or `BLOCKED`. This prevents partial updates and demonstrates the core DDD idea that one aggregate controls consistency inside its boundary.
+Dependencies point inward. `api` depends on `application`, `application` depends on `domain`,
+and `infrastructure` implements application/domain ports. Domain code does not depend on Spring,
+JPA, JSON, or RabbitMQ.
 
-## Components
+Spring Modulith declares module boundaries with `package-info.java`. Each service has an
+`OnionArchitectureTest` that calls `ApplicationModules.verify()` so forbidden package
+dependencies fail the build.
 
-- `content-service` (8083): PostgreSQL-backed CRUD for blog posts.
-- `comment-service` (8081): PostgreSQL-backed comment aggregate, transactional moderation replies, and Spring Modulith event publication registry.
-- `moderation-service` (8082): Spring AMQP consumer that validates comment text and returns a validated or blocked event.
-- `web-app` (3000): React UI served by Nginx.
-- RabbitMQ management UI: <http://localhost:15672> (`guest` / `guest`)
+Main design patterns used in the repository:
 
-## Event flow
+- **Domain model**: `Comment` protects its lifecycle and moderation transitions.
+- **Transaction script**: application services coordinate aggregate operations and repositories.
+- **Repository/adapter**: domain interfaces are implemented by JPA infrastructure adapters.
+- **CQRS**: post reads and history queries are separate from event-appending write operations.
+- **Event sourcing**: posts are restored exclusively by replaying `post_events`.
+- **Transactional event registry**: comment domain events are persisted by Spring Modulith.
+- **Saga/choreography**: comment moderation is coordinated with independent replies.
+- **Inbox/deduplication**: moderation replies are recorded once in `moderation_reply_inbox`.
+- **Event externalization**: external integration events are annotated with `@Externalized`.
 
-1. `POST /api/comments` creates a comment with status `PENDING` and registers `CommentPostedEvent` in Spring Modulith's event publication registry in the same transaction.
-2. Spring Modulith externalizes `CommentPostedEvent` to RabbitMQ after transaction commit.
-3. Moderation consumes `CommentPosted`, checks configurable offending words, and sends `CommentValidated` or `CommentBlocked`.
-4. The comment aggregate transaction processes the reply. Valid comments become `PUBLISHED` and register `CommentPublishedEvent`; blocked comments become `BLOCKED` with no published event.
+## Event-sourced posts
 
-Duplicate moderation replies are harmless because moderation can only change a comment while it is `PENDING`.
+`content-service` no longer stores the authoritative current post state in a `posts` table.
+The `post_events` table is the source of truth. Supported events are:
 
-Moderation replies are also deduplicated durably. The posted event carries a stable
-`eventId`; approved and blocked replies derive a deterministic reply `eventId`.
-The comment service stores reply IDs in `moderation_reply_inbox`. A unique database
-constraint plus the aggregate state check make repeated deliveries harmless even across
-process restarts or broker redeliveries.
+- `CREATED`
+- `UPDATED`
+- `DELETED`
 
-Comment and moderation services use Spring AMQP/RabbitMQ exclusively. Comment events
-use the `blog.events` topic exchange; moderation replies use routing keys
-`comment.validated` and `comment.blocked`.
+The aggregate is rehydrated by replaying events in ascending version order. The write side
+appends events with a unique `(post_id, version)` constraint. The read side can replay events
+to return the current state and exposes an audit history endpoint:
 
-## Start with Docker Compose
+- `GET /api/posts/{id}/history`
 
-Requirements: Docker Compose.
+The UI supports creating, editing, deleting, and reviewing post history.
+
+## Comment moderation flow
+
+`comment-service` owns the comment aggregate. A comment starts in `PENDING`, is sent to
+moderation, and can become `PUBLISHED` or `BLOCKED`.
+
+1. `POST /api/comments` saves the comment and publishes `CommentPostedEvent`.
+2. Spring Modulith stores the event in its JDBC event-publication registry in the same database transaction.
+3. The AMQP externalizer sends the event to `blog.events` with routing key `comment.posted`.
+4. `moderation-service` validates `CommentText` through `CommentModerationPolicy`.
+5. It externalizes `CommentValidatedEvent` or `CommentBlockedEvent`.
+6. `comment-service` converts the reply into `ModerationDecision` and applies it to the aggregate.
+7. A valid comment becomes `PUBLISHED` and publishes `CommentPublishedEvent`; a blocked comment becomes `BLOCKED`.
+
+Duplicate replies are handled durably. Reply `eventId` values are stable/deterministic, and
+`moderation_reply_inbox` gives the comment aggregate a unique processed-event key. The
+aggregate state also only changes while it is `PENDING`, making duplicate deliveries harmless.
+
+## Spring Modulith
+
+Spring Modulith is used in the following areas:
+
+- module declarations and onion-boundary verification
+- generated C4/PlantUML component diagrams and Application Module Canvases
+- the transactional JDBC event-publication registry
+- AMQP event externalization through `@Externalized`
+- `AssertablePublishedEvents` application-module tests
+- `CompletedEventPublications` and `IncompleteEventPublications` integration support
+
+Comment events use:
+
+```text
+CommentPostedEvent       -> blog.events / comment.posted
+CommentPublishedEvent    -> blog.events / comment.published
+CommentValidatedEvent    -> blog.events / comment.validated
+CommentBlockedEvent      -> blog.events / comment.blocked
+```
+
+## AMQP
+
+RabbitMQ is the only messaging transport. The AMQP topology is defined by the infrastructure
+packages and uses the `blog.events` topic exchange.
+
+AMQP listeners translate broker payloads into application commands or decisions. They do not
+contain moderation policy or comment lifecycle rules.
+
+Spring Modulith externalizes comment and moderation application events after the transaction
+commits. The event publication registry retains incomplete publications for retry and records
+completed publications.
+
+## React architecture
+
+The web app uses presentation components and JavaScript service modules:
+
+- `components/PostList`, `PostForm`, `PostHistory`
+- `components/CommentForm`, `CommentList`
+- `services/postService.js`
+- `services/commentService.js`
+- `App.jsx` coordinates state and use-case calls
+
+`api.js` is the transport-level fetch client. Components do not call it directly.
+
+The UI supports:
+
+- creating and deleting posts
+- editing post fields
+- viewing event-sourced post history
+- reading posts and comments
+- creating comments
+- displaying comment moderation status and reason
+
+## Running with Docker Compose
+
+Requirements: Docker with Compose support.
 
 ```bash
 docker compose up --build
 ```
 
-Open <http://localhost:3000>. RabbitMQ management is available at <http://localhost:15672>.
+Open <http://localhost:3000>. The RabbitMQ management UI is at
+<http://localhost:15672> (`guest` / `guest`).
 
 Stop and remove containers and volumes:
 
@@ -65,11 +147,11 @@ Stop and remove containers and volumes:
 docker compose down -v
 ```
 
-## Run locally
+## Running locally
 
-Requirements: Java 17, Maven, PostgreSQL, and RabbitMQ.
+Requirements: Java 17, Maven, PostgreSQL, RabbitMQ, and Node 20.
 
-Create PostgreSQL databases `commentdb` and `contentdb`, start RabbitMQ, then run:
+Create the `commentdb` and `contentdb` PostgreSQL databases, then start:
 
 ```bash
 cd comment-service && mvn spring-boot:run
@@ -78,67 +160,73 @@ cd content-service && mvn spring-boot:run
 cd web-app && npm install && npm run dev
 ```
 
-The development server runs at <http://localhost:3000> and proxies API requests
-to the content and comment services.
+Set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`,
+`SPRING_DATASOURCE_PASSWORD`, and `SPRING_RABBITMQ_*` when local defaults do not match.
 
-Set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` as needed.
+## Testing
 
-## Tests
+Run the full Maven reactor:
 
 ```bash
-mvn test
+./mvnw test
 ```
 
-The comment Testcontainers integration test runs against Docker when Docker is available. Individual modules can also be tested with `cd <module> && mvn test`.
-
-## GitHub Actions CI
-
-The `.github/workflows/ci.yml` pipeline runs on pushes and pull requests:
-
-- builds and verifies all Maven modules with Java 17
-- runs Testcontainers/PostgreSQL/RabbitMQ integration tests
-- builds the React application with Node 20
-- generates and uploads Spring Modulith documentation
-- builds and smoke-tests the full Docker Compose stack
-
-For pushes to `main` or `master`, the Java job also packages the generated
-`target/modulith-docs` output into a GitHub Pages site. Enable **GitHub Pages**
-with the **GitHub Actions** source in repository Settings before the first deployment.
-
-The CI conversion turns AsciiDoc into HTML and PlantUML diagrams into SVG,
-so the published documentation opens directly in a browser.
-
-### Modulith event testing
-
-The comment application module tests verify published domain events with
-`AssertablePublishedEvents`, including `CommentPostedEvent` for creation and
-`CommentPublishedEvent` for approved moderation. The integration test also exposes
-Spring Modulith's `CompletedEventPublications` and `IncompleteEventPublications`
-services so publication registry behavior can be tested independently from AMQP delivery.
-
-## Modulith documentation
-
-Each microservice has a `ModulithDocumentationTest` that uses Spring Modulith's
-`Documenter` to generate:
-
-- an overview PlantUML component diagram
-- individual module component diagrams
-- Application Module Canvases
-- an aggregate `all-docs.adoc`
-
-Run `mvn test` in a service, for example:
+Run one service:
 
 ```bash
 cd comment-service
-mvn -Dtest=ModulithDocumentationTest test
+./mvnw test
 ```
 
-Generated files are written relative to the service module under
-`target/modulith-docs/`.
+Test types include:
 
-## Main REST endpoints
+- domain unit tests
+- Mockito application/use-case tests
+- Spring Modulith `@ApplicationModuleTest` event assertions
+- onion architecture verification with `ApplicationModules.verify()`
+- PostgreSQL/RabbitMQ Testcontainers integration tests
+- Spring Modulith documentation tests
 
-Content service:
+Use Docker Desktop or Docker Engine with a Linux container backend for Testcontainers.
+
+## Modulith documentation
+
+Each service has a `ModulithDocumentationTest` that generates:
+
+- C4/PlantUML overview and module component diagrams
+- Application Module Canvases
+- an aggregate `all-docs.adoc`
+
+Generate all service documents:
+
+```bash
+./mvnw -pl comment-service,content-service,moderation-service \
+  -Dtest=ModulithDocumentationTest test
+```
+
+Output is written under `target/modulith-docs/` in each service.
+
+CI converts AsciiDoc to HTML and PlantUML diagrams to SVG, then packages the browser-ready
+documentation for GitHub Pages on pushes to `main` or `master`.
+
+## GitHub Actions CI
+
+`.github/workflows/ci.yml` runs on pushes and pull requests:
+
+- Java 17 Maven verification
+- PostgreSQL and RabbitMQ GitHub Actions services
+- Docker/Testcontainers integration tests
+- Node 20 React build
+- Spring Modulith documentation generation
+- Docker Compose build and actuator health smoke tests
+- Maven reports and Modulith documentation artifacts
+- GitHub Pages deployment for default-branch pushes
+
+Pages requires **GitHub Actions** as the Pages source in repository Settings.
+
+## REST endpoints
+
+### Content service
 
 - `GET /api/posts`
 - `POST /api/posts`
@@ -147,7 +235,7 @@ Content service:
 - `DELETE /api/posts/{id}`
 - `GET /api/posts/{id}/history`
 
-Comment service:
+### Comment service
 
 - `POST /api/comments`
 - `GET /api/comments`
