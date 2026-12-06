@@ -80,6 +80,14 @@ jobs:
           cp -R comment-service/target/modulith-docs site/modulith/comment-service
           cp -R content-service/target/modulith-docs site/modulith/content-service
           cp -R moderation-service/target/modulith-docs site/modulith/moderation-service
+          find site/modulith -name '*.puml' -print0 |
+            while IFS= read -r -d '' file; do
+              plantuml -tsvg "$file"
+            done
+          find site/modulith -name '*.adoc' -print0 |
+            while IFS= read -r -d '' file; do
+              sed -i -E 's/plantuml::([^[]+)\.puml\[[^]]*\]/image::\1.svg[]/g' "$file"
+            done
           find site/modulith -name '*.adoc' -print0 |
             while IFS= read -r -d '' file; do
               asciidoctor \
