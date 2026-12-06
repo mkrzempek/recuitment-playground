@@ -65,6 +65,9 @@ cd content-service && mvn spring-boot:run
 cd web-app && npm install && npm run dev
 ```
 
+The development server runs at <http://localhost:3000> and proxies API requests
+to the content and comment services.
+
 Set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` as needed.
 
 ## Tests
