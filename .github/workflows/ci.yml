@@ -68,6 +68,42 @@ jobs:
             -pl comment-service,content-service,moderation-service \
             -Dtest=ModulithDocumentationTest test
 
+      - name: Prepare Modulith documentation site
+        run: |
+          mkdir -p site/modulith
+          cp -R comment-service/target/modulith-docs site/modulith/comment-service
+          cp -R content-service/target/modulith-docs site/modulith/content-service
+          cp -R moderation-service/target/modulith-docs site/modulith/moderation-service
+          cat > site/modulith/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <title>Spring Modulith Documentation</title>
+              <style>
+                body { font-family: system-ui, sans-serif; max-width: 960px; margin: 40px auto; padding: 0 20px; }
+                a { color: #0969da; }
+              </style>
+            </head>
+            <body>
+              <h1>Spring Modulith Documentation</h1>
+              <ul>
+                <li><a href="comment-service/all-docs.adoc">comment-service</a></li>
+                <li><a href="content-service/all-docs.adoc">content-service</a></li>
+                <li><a href="moderation-service/all-docs.adoc">moderation-service</a></li>
+              </ul>
+            </body>
+          </html>
+          EOF
+          cp README.md site/modulith/README.md
+
+      - name: Upload GitHub Pages content
+        if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/modulith
+
       - name: Upload Maven test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -77,6 +113,24 @@ jobs:
             **/target/surefire-reports/**
             **/target/modulith-docs/**
           if-no-files-found: ignore
+
+  pages:
+    name: Publish Modulith documentation
+    runs-on: ubuntu-latest
+    needs: java
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
 
   web:
     name: React web app

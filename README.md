@@ -101,6 +101,10 @@ The `.github/workflows/ci.yml` pipeline runs on pushes and pull requests:
 - generates and uploads Spring Modulith documentation
 - builds and smoke-tests the full Docker Compose stack
 
+For pushes to `main` or `master`, the Java job also packages the generated
+`target/modulith-docs` output into a GitHub Pages site. Enable **GitHub Pages**
+with the **GitHub Actions** source in repository Settings before the first deployment.
+
 ### Modulith event testing
 
 The comment application module tests verify published domain events with
