@@ -1,13 +1,6 @@
 import { useEffect, useState } from 'react';
-import {
-  createComment,
-  createPost,
-  deletePost,
-  getComments,
-  getPostHistory,
-  getPosts,
-  updatePost,
-} from './api';
+import * as postService from './services/postService';
+import * as commentService from './services/commentService';
 import PostForm from './components/PostForm';
 import PostList from './components/PostList';
 import PostHistory from './components/PostHistory';
@@ -31,7 +24,7 @@ export default function App() {
 
   async function loadPosts() {
     try {
-      const items = await getPosts();
+      const items = await postService.loadPosts();
       setPosts(items);
       setError('');
       if (!selectedPost && items.length) {
@@ -48,7 +41,7 @@ export default function App() {
     setShowHistory(false);
     setPostHistory([]);
     try {
-      setComments(await getComments(post.id));
+      setComments(await commentService.loadComments(post.id));
       setError('');
     } catch (caught) {
       setError(caught.message);
@@ -62,7 +55,7 @@ export default function App() {
   async function submitPost(event) {
     event.preventDefault();
     try {
-      const post = await createPost(postForm);
+      const post = await postService.publishPost(postForm);
       setPostForm(emptyPost);
       await loadPosts();
       await selectPost(post);
@@ -75,9 +68,12 @@ export default function App() {
     event.preventDefault();
     if (!selectedPost) return;
     try {
-      await createComment(selectedPost.id, commentForm);
+      const nextComments = await commentService.addComment(
+        selectedPost.id,
+        commentForm,
+      );
       setCommentForm(emptyComment);
-      setComments(await getComments(selectedPost.id));
+      setComments(nextComments);
       setError('');
     } catch (caught) {
       setError(caught.message);
@@ -86,7 +82,7 @@ export default function App() {
 
   async function removePost(id) {
     try {
-      await deletePost(id);
+      await postService.removePost(id);
       setSelectedPost(null);
       setComments([]);
       await loadPosts();
@@ -108,7 +104,7 @@ export default function App() {
   async function submitPostEdit(event) {
     event.preventDefault();
     try {
-      const updated = await updatePost(editingPost.id, editForm);
+      const updated = await postService.editPost(editingPost.id, editForm);
       setEditingPost(null);
       setSelectedPost(updated);
       setPostHistory([]);
@@ -127,7 +123,7 @@ export default function App() {
       return;
     }
     try {
-      setPostHistory(await getPostHistory(selectedPost.id));
+      setPostHistory(await postService.loadPostHistory(selectedPost.id));
       setShowHistory(true);
       setError('');
     } catch (caught) {
