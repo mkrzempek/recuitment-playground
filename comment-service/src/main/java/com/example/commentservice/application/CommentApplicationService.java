@@ -33,16 +33,16 @@ public class CommentApplicationService {
     }
 
     @Transactional
-    public Comment createComment(CreateCommentCommand command) {
+    public CommentView createComment(CreateCommentCommand command) {
         Comment comment = Comment.add(UUID.randomUUID(), command.postId(),
                 command.author(), command.content());
-        commentRepository.save(comment);
+        Comment saved = commentRepository.save(comment);
 
         CommentPostedEvent event = new CommentPostedEvent(
-                comment.getId(), comment.getPostId(), comment.getAuthor(), comment.getContent());
+                saved.getId(), saved.getPostId(), saved.getAuthor(), saved.getContent());
         outboxRepository.save(new OutboxEvent(
-                comment.getId(), "comment.posted", toJson(event)));
-        return comment;
+                saved.getId(), "comment.posted", toJson(event)));
+        return CommentView.from(saved);
     }
 
     @Transactional
@@ -73,19 +73,24 @@ public class CommentApplicationService {
     }
 
     @Transactional(readOnly = true)
-    public Comment getComment(UUID id) {
+    public CommentView getComment(UUID id) {
         return commentRepository.findById(id)
+                .map(CommentView::from)
                 .orElseThrow(() -> new IllegalArgumentException("Comment not found: " + id));
     }
 
     @Transactional(readOnly = true)
-    public List<Comment> getComments() {
-        return commentRepository.findAll();
+    public List<CommentView> getComments() {
+        return commentRepository.findAll().stream()
+                .map(CommentView::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public List<Comment> getCommentsForPost(String postId) {
-        return commentRepository.findByPostIdOrderByCreatedAtDesc(postId);
+    public List<CommentView> getCommentsForPost(String postId) {
+        return commentRepository.findByPostIdOrderByCreatedAtDesc(postId).stream()
+                .map(CommentView::from)
+                .toList();
     }
 
     private String toJson(Object event) {

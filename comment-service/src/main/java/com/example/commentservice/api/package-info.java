@@ -1,3 +1,6 @@
+@org.springframework.modulith.ApplicationModule(
+        allowedDependencies = {"application"}
+)
 /**
  * API adapters for the comment bounded context.
  *

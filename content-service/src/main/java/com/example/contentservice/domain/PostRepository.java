@@ -1,6 +1,7 @@
 package com.example.contentservice.domain;
 
-import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * Repository abstraction for Post aggregates.
@@ -8,5 +9,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
  * Repositories abstract persistence so application logic remains expressed in
  * domain terms instead of SQL or JPA details.
  */
-public interface PostRepository extends JpaRepository<Post, Long> {
+public interface PostRepository {
+    List<Post> findAll();
+
+    Optional<Post> findById(Long id);
+
+    Post save(Post post);
+
+    void delete(Post post);
 }

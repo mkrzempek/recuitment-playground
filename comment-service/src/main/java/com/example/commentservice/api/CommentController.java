@@ -1,8 +1,8 @@
 package com.example.commentservice.api;
 
 import com.example.commentservice.application.CommentApplicationService;
+import com.example.commentservice.application.CommentView;
 import com.example.commentservice.application.CreateCommentCommand;
-import com.example.commentservice.domain.Comment;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,39 +34,39 @@ public class CommentController {
 
     @PostMapping("/comments")
     @ResponseStatus(HttpStatus.CREATED)
-    public Comment createComment(@RequestBody CreateCommentRequest request) {
+    public CommentView createComment(@RequestBody CreateCommentRequest request) {
         return create(request, request.getPostId());
     }
 
     @PostMapping("/posts/{postId}/comments")
     @ResponseStatus(HttpStatus.CREATED)
-    public Comment createCommentForPost(@PathVariable String postId,
-                                        @RequestBody CreateCommentRequest request) {
+    public CommentView createCommentForPost(@PathVariable String postId,
+                                            @RequestBody CreateCommentRequest request) {
         return create(request, postId);
     }
 
-    private Comment create(CreateCommentRequest request, String postId) {
+    private CommentView create(CreateCommentRequest request, String postId) {
         return commentService.createComment(new CreateCommentCommand(
                 postId, request.getAuthor(), request.getContent()));
     }
 
     @GetMapping("/comments")
-    public List<Comment> getComments() {
+    public List<CommentView> getComments() {
         return commentService.getComments();
     }
 
     @GetMapping("/comments/{id}")
-    public Comment getComment(@PathVariable UUID id) {
+    public CommentView getComment(@PathVariable UUID id) {
         return commentService.getComment(id);
     }
 
     @GetMapping("/comments/post/{postId}")
-    public List<Comment> getCommentsForPost(@PathVariable String postId) {
+    public List<CommentView> getCommentsForPost(@PathVariable String postId) {
         return commentService.getCommentsForPost(postId);
     }
 
     @GetMapping("/posts/{postId}/comments")
-    public List<Comment> getCommentsForPostAlias(@PathVariable String postId) {
+    public List<CommentView> getCommentsForPostAlias(@PathVariable String postId) {
         return commentService.getCommentsForPost(postId);
     }
 }

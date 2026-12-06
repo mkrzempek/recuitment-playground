@@ -1,3 +1,4 @@
+@org.springframework.modulith.ApplicationModule(allowedDependencies = {})
 /**
  * Domain value types for moderation outcomes.
  *

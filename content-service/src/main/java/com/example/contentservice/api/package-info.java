@@ -1,3 +1,6 @@
+@org.springframework.modulith.ApplicationModule(
+        allowedDependencies = {"application"}
+)
 /**
  * REST adapters for post management.
  *

@@ -1,21 +1,8 @@
 package com.example.commentservice.domain;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
-import jakarta.persistence.Table;
-import jakarta.persistence.Version;
-
 import java.time.Instant;
 import java.util.UUID;
 
-@Entity
-@Table(name = "comments")
 /**
  * Aggregate root representing a blog comment lifecycle.
  *
@@ -23,58 +10,90 @@ import java.util.UUID;
  * validated here so invariants remain consistent.
  */
 public class Comment {
-    @Id
-    @Column(columnDefinition = "uuid")
     private UUID id;
 
-    @Column(name = "post_id", nullable = false)
     private String postId;
 
-    @Column(nullable = false)
     private String author;
 
-    @Column(nullable = false, length = 5000)
     private String content;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
     private CommentStatus status;
 
-    @Column(name = "moderation_reason", length = 1000)
     private String moderationReason;
 
-    @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    @Version
     private Long version;
 
-    protected Comment() {
-    }
-
-    private Comment(UUID id, String postId, String author, String content) {
+    private Comment(UUID id, String postId, String author, String content, CommentStatus status,
+                    String moderationReason, Instant createdAt, Instant updatedAt, Long version) {
         this.id = id;
         this.postId = postId;
         this.author = author;
         this.content = content;
-        this.status = CommentStatus.PENDING;
+        this.status = status;
+        this.moderationReason = moderationReason;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+        this.version = version;
     }
 
     public static Comment add(UUID id, String postId, String author, String content) {
+        validatePostId(postId);
+        validateAuthor(author);
+        validateContent(content);
+        Instant now = Instant.now();
+        return new Comment(
+                id == null ? UUID.randomUUID() : id,
+                postId.trim(),
+                author.trim(),
+                content.trim(),
+                CommentStatus.PENDING,
+                null,
+                now,
+                now,
+                null
+        );
+    }
+
+    public static Comment rehydrate(UUID id, String postId, String author, String content,
+                                    CommentStatus status, String moderationReason,
+                                    Instant createdAt, Instant updatedAt, Long version) {
+        if (id == null) {
+            throw new IllegalArgumentException("id is required");
+        }
+        validatePostId(postId);
+        validateAuthor(author);
+        validateContent(content);
+        if (status == null) {
+            throw new IllegalArgumentException("status is required");
+        }
+        if (createdAt == null || updatedAt == null) {
+            throw new IllegalArgumentException("timestamps are required");
+        }
+        return new Comment(id, postId.trim(), author.trim(), content.trim(), status,
+                moderationReason, createdAt, updatedAt, version);
+    }
+
+    private static void validatePostId(String postId) {
         if (postId == null || postId.isBlank()) {
             throw new IllegalArgumentException("postId is required");
         }
+    }
+
+    private static void validateAuthor(String author) {
         if (author == null || author.isBlank()) {
             throw new IllegalArgumentException("author is required");
         }
+    }
+
+    private static void validateContent(String content) {
         if (content == null || content.isBlank()) {
             throw new IllegalArgumentException("content is required");
         }
-        return new Comment(id == null ? UUID.randomUUID() : id, postId.trim(),
-                author.trim(), content.trim());
     }
 
     public boolean publish() {
@@ -83,6 +102,7 @@ public class Comment {
         }
         status = CommentStatus.PUBLISHED;
         moderationReason = null;
+        touch();
         return true;
     }
 
@@ -94,18 +114,11 @@ public class Comment {
         moderationReason = reason == null || reason.isBlank()
                 ? "Comment contains offending content"
                 : reason;
+        touch();
         return true;
     }
 
-    @PrePersist
-    protected void onCreate() {
-        Instant now = Instant.now();
-        createdAt = now;
-        updatedAt = now;
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
+    private void touch() {
         updatedAt = Instant.now();
     }
 
@@ -121,17 +134,7 @@ public class Comment {
         return author;
     }
 
-    @JsonProperty("authorName")
-    public String getAuthorName() {
-        return author;
-    }
-
     public String getContent() {
-        return content;
-    }
-
-    @JsonProperty("text")
-    public String getText() {
         return content;
     }
 

@@ -1,15 +1,8 @@
 package com.example.commentservice.domain;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-
 import java.time.Instant;
 import java.util.UUID;
 
-@Entity
-@Table(name = "outbox_events")
 /**
  * Outbox aggregate used for reliable integration publishing.
  *
@@ -17,34 +10,60 @@ import java.util.UUID;
  * consistent across process boundaries.
  */
 public class OutboxEvent {
-    @Id
-    @Column(columnDefinition = "uuid")
     private UUID id;
 
-    @Column(name = "aggregate_id", nullable = false, columnDefinition = "uuid")
     private UUID aggregateId;
 
-    @Column(name = "event_type", nullable = false)
     private String eventType;
 
-    @Column(nullable = false, columnDefinition = "text")
     private String payload;
 
-    @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    @Column(name = "published_at")
     private Instant publishedAt;
 
-    protected OutboxEvent() {
+    private OutboxEvent(UUID id, UUID aggregateId, String eventType, String payload,
+                        Instant createdAt, Instant publishedAt) {
+        this.id = id;
+        this.aggregateId = aggregateId;
+        this.eventType = eventType;
+        this.payload = payload;
+        this.createdAt = createdAt;
+        this.publishedAt = publishedAt;
     }
 
     public OutboxEvent(UUID aggregateId, String eventType, String payload) {
+        if (aggregateId == null) {
+            throw new IllegalArgumentException("aggregateId is required");
+        }
+        if (eventType == null || eventType.isBlank()) {
+            throw new IllegalArgumentException("eventType is required");
+        }
+        if (payload == null || payload.isBlank()) {
+            throw new IllegalArgumentException("payload is required");
+        }
         this.id = UUID.randomUUID();
         this.aggregateId = aggregateId;
         this.eventType = eventType;
         this.payload = payload;
         this.createdAt = Instant.now();
+    }
+
+    public static OutboxEvent rehydrate(UUID id, UUID aggregateId, String eventType, String payload,
+                                        Instant createdAt, Instant publishedAt) {
+        if (id == null || aggregateId == null) {
+            throw new IllegalArgumentException("id and aggregateId are required");
+        }
+        if (eventType == null || eventType.isBlank()) {
+            throw new IllegalArgumentException("eventType is required");
+        }
+        if (payload == null || payload.isBlank()) {
+            throw new IllegalArgumentException("payload is required");
+        }
+        if (createdAt == null) {
+            throw new IllegalArgumentException("createdAt is required");
+        }
+        return new OutboxEvent(id, aggregateId, eventType, payload, createdAt, publishedAt);
     }
 
     public void markPublished() {

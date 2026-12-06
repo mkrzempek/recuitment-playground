@@ -22,42 +22,38 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public List<Post> findAll() {
-        return postRepository.findAll();
+    public List<PostView> findAll() {
+        return postRepository.findAll().stream()
+                .map(PostView::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)
-    public Post findById(Long id) {
+    public PostView findById(Long id) {
+        return PostView.from(loadById(id));
+    }
+
+    private Post loadById(Long id) {
         return postRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Post not found: " + id));
     }
 
     @Transactional
-    public Post create(Post post) {
-        post.update(post.getTitle(), firstNonBlank(post.getBody(), post.getContent()), post.getAuthor());
-        return postRepository.save(post);
+    public PostView create(String title, String body, String author) {
+        return PostView.from(postRepository.save(Post.createNew(title, body, author)));
     }
 
     @Transactional
-    public Post update(Long id, Post changes) {
-        Post post = findById(id);
-        post.update(changes.getTitle(), firstNonBlank(changes.getBody(), changes.getContent()),
-                changes.getAuthor());
-        return postRepository.save(post);
+    public PostView update(Long id, String title, String body, String author) {
+        Post post = loadById(id);
+        post.update(title, body, author);
+        return PostView.from(postRepository.save(post));
     }
 
     @Transactional
     public void delete(Long id) {
-        Post post = findById(id);
+        Post post = loadById(id);
         postRepository.delete(post);
     }
 
-    private String firstNonBlank(String... values) {
-        for (String value : values) {
-            if (value != null && !value.isBlank()) {
-                return value;
-            }
-        }
-        return null;
-    }
 }

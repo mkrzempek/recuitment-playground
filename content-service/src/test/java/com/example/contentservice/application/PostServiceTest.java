@@ -11,6 +11,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -21,27 +22,31 @@ class PostServiceTest {
 
     @Test
     void createsPost() {
-        Post post = new Post("Title", "Body", "Author");
+        Post post = Post.rehydrate(1L, "Title", "Body", "Author",
+                java.time.Instant.now(), java.time.Instant.now());
         when(postRepository.save(any(Post.class))).thenReturn(post);
         PostService service = new PostService(postRepository);
 
-        Post created = service.create(post);
+        PostView created = service.create("Title", "Body", "Author");
 
-        assertThat(created.getTitle()).isEqualTo("Title");
-        verify(postRepository).save(post);
+        assertThat(created.title()).isEqualTo("Title");
+        verify(postRepository).save(argThat(saved ->
+                saved.getTitle().equals("Title")
+                        && saved.getBody().equals("Body")
+                        && saved.getAuthor().equals("Author")));
     }
 
     @Test
     void updatesPost() {
-        Post existing = new Post("Old", "Old body", "Author");
-        Post changes = new Post("New", "New body", "Author");
+        Post existing = Post.rehydrate(7L, "Old", "Old body", "Author",
+                java.time.Instant.now(), java.time.Instant.now());
         when(postRepository.findById(7L)).thenReturn(Optional.of(existing));
         when(postRepository.save(any(Post.class))).thenReturn(existing);
         PostService service = new PostService(postRepository);
 
-        Post updated = service.update(7L, changes);
+        PostView updated = service.update(7L, "New", "New body", "Author");
 
-        assertThat(updated.getTitle()).isEqualTo("New");
-        assertThat(updated.getBody()).isEqualTo("New body");
+        assertThat(updated.title()).isEqualTo("New");
+        assertThat(updated.body()).isEqualTo("New body");
     }
 }

@@ -1,3 +1,6 @@
+@org.springframework.modulith.ApplicationModule(
+        allowedDependencies = {"domain"}
+)
 /**
  * Application-layer orchestration for comment use cases.
  *

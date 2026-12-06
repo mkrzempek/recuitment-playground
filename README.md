@@ -15,6 +15,9 @@ Each Spring service is split into **API**, **application**, **domain**, and **in
 - **infrastructure**: JPA and RabbitMQ adapters (queues, listeners, outbox publishing).
   - Why: external technology changes should affect outer layers, not business rules.
 
+Layer boundaries are enforced in tests with **Spring Modulith module declarations** and
+`OnionArchitectureTest` in each microservice, so forbidden layer dependencies fail the build.
+
 ### Why aggregate transaction boundaries matter here
 
 In `comment-service`, `Comment` is the aggregate root. New comments are saved with `PENDING` status and an outbox event in one transaction. Moderation replies update the same aggregate transactionally to `PUBLISHED` or `BLOCKED`. This prevents partial updates and demonstrates the core DDD idea that one aggregate controls consistency inside its boundary.

@@ -1,3 +1,6 @@
+@org.springframework.modulith.ApplicationModule(
+        allowedDependencies = {"domain"}
+)
 /**
  * Application services for content use cases.
  *

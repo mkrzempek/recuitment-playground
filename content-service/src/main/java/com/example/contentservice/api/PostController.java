@@ -1,7 +1,6 @@
 package com.example.contentservice.api;
 
 import com.example.contentservice.application.PostService;
-import com.example.contentservice.domain.Post;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -33,24 +32,35 @@ public class PostController {
     }
 
     @GetMapping
-    public List<Post> getPosts() {
-        return postService.findAll();
+    public List<PostResponse> getPosts() {
+        return postService.findAll().stream()
+                .map(PostResponse::from)
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public Post getPost(@PathVariable Long id) {
-        return postService.findById(id);
+    public PostResponse getPost(@PathVariable Long id) {
+        return PostResponse.from(postService.findById(id));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Post createPost(@RequestBody Post post) {
-        return postService.create(post);
+    public PostResponse createPost(@RequestBody PostRequest request) {
+        return PostResponse.from(postService.create(
+                request.title(),
+                request.bodyOrContent(),
+                request.author()
+        ));
     }
 
     @PutMapping("/{id}")
-    public Post updatePost(@PathVariable Long id, @RequestBody Post post) {
-        return postService.update(id, post);
+    public PostResponse updatePost(@PathVariable Long id, @RequestBody PostRequest request) {
+        return PostResponse.from(postService.update(
+                id,
+                request.title(),
+                request.bodyOrContent(),
+                request.author()
+        ));
     }
 
     @DeleteMapping("/{id}")

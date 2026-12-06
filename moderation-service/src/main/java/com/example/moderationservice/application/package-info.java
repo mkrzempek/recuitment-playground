@@ -1,3 +1,6 @@
+@org.springframework.modulith.ApplicationModule(
+        allowedDependencies = {"domain"}
+)
 /**
  * Application logic for moderation use cases.
  *

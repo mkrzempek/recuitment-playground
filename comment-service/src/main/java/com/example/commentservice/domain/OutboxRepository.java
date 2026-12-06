@@ -1,8 +1,7 @@
 package com.example.commentservice.domain;
 
-import org.springframework.data.jpa.repository.JpaRepository;
-
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -11,6 +10,10 @@ import java.util.UUID;
  * Separating this repository clarifies that integration reliability is a first-class
  * part of the domain transaction boundary.
  */
-public interface OutboxRepository extends JpaRepository<OutboxEvent, UUID> {
+public interface OutboxRepository {
+    OutboxEvent save(OutboxEvent event);
+
+    Optional<OutboxEvent> findById(UUID id);
+
     List<OutboxEvent> findTop50ByPublishedAtIsNullOrderByCreatedAtAsc();
 }
