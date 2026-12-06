@@ -23,6 +23,7 @@ public class Post {
 
     private Instant updatedAt;
     private long version;
+    private boolean deleted;
     private final List<PostEvent> uncommittedEvents = new ArrayList<>();
 
     private Post(Long id, String title, String body, String author, Instant createdAt,
@@ -34,6 +35,7 @@ public class Post {
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.version = version;
+        this.deleted = false;
     }
 
     public static Post createNew(String title, String body, String author) {
@@ -43,18 +45,6 @@ public class Post {
         post.uncommittedEvents.add(PostEvent.created(
                 null, 1, post.title, post.body, post.author, now));
         return post;
-    }
-
-    public static Post rehydrate(Long id, String title, String body, String author,
-                                 Instant createdAt, Instant updatedAt) {
-        if (id == null) {
-            throw new IllegalArgumentException("id is required");
-        }
-        validate(title, body, author);
-        if (createdAt == null || updatedAt == null) {
-            throw new IllegalArgumentException("timestamps are required");
-        }
-        return new Post(id, title.trim(), body.trim(), author.trim(), createdAt, updatedAt, 0);
     }
 
     private static void validate(String title, String body, String author) {
@@ -70,6 +60,9 @@ public class Post {
     }
 
     public boolean update(String title, String body, String author) {
+        if (deleted) {
+            throw new IllegalStateException("Deleted posts cannot be updated");
+        }
         validate(title, body, author);
         String nextTitle = title.trim();
         String nextBody = body.trim();
@@ -92,27 +85,39 @@ public class Post {
     }
 
     public void markDeleted() {
+        if (deleted) {
+            return;
+        }
         Instant now = Instant.now();
         uncommittedEvents.add(PostEvent.deleted(
                 id, ++version, title, body, author, now));
+        deleted = true;
+        updatedAt = now;
     }
 
-    public static Post rehydrateFromEvents(Long id, List<PostEvent> events,
-                                           Post fallbackPost) {
+    public static Post rehydrateFromEvents(Long id, List<PostEvent> events) {
         if (events.isEmpty()) {
-            return fallbackPost;
+            throw new IllegalArgumentException("Post has no event stream: " + id);
         }
         Post post = null;
         for (PostEvent event : events) {
+            if (!event.postId().equals(id)) {
+                throw new IllegalArgumentException("Event belongs to a different post: " + id);
+            }
             switch (event.type()) {
                 case CREATED -> {
-                    Instant now = event.occurredAt();
+                    if (post != null) {
+                        throw new IllegalStateException("Post cannot have multiple CREATED events");
+                    }
                     post = new Post(
                             id, event.title(), event.body(), event.author(),
-                            now, now, event.version());
+                            event.occurredAt(), event.occurredAt(), event.version());
                 }
                 case UPDATED -> {
                     if (post != null) {
+                        if (post.deleted) {
+                            throw new IllegalStateException("Cannot update a deleted post");
+                        }
                         post.title = event.title();
                         post.body = event.body();
                         post.author = event.author();
@@ -124,17 +129,19 @@ public class Post {
                     if (post != null) {
                         post.version = event.version();
                         post.updatedAt = event.occurredAt();
+                        post.deleted = true;
                     }
                 }
             }
         }
+        if (post == null) {
+            throw new IllegalStateException("Post event stream has no CREATED event: " + id);
+        }
         return post;
     }
 
-    public boolean isDeleted(List<PostEvent> events) {
-        return events.stream().anyMatch(event ->
-                event.type() == PostEventType.DELETED
-                        && event.version() == version);
+    public boolean isDeleted() {
+        return deleted;
     }
 
     public List<PostEvent> getUncommittedEvents() {
@@ -150,6 +157,10 @@ public class Post {
             return;
         }
         this.id = id;
+        for (int i = 0; i < uncommittedEvents.size(); i++) {
+            PostEvent event = uncommittedEvents.get(i);
+            uncommittedEvents.set(i, event.withPostId(id));
+        }
     }
 
     public Long getId() {

@@ -1,6 +1,6 @@
 package com.example.moderationservice.infrastructure.messaging.amqp;
 
-import com.example.moderationservice.application.CommentModerationApplicationService;
+import com.example.moderationservice.application.CommentModerationService;
 import com.example.moderationservice.application.ModerateCommentCommand;
 import com.example.moderationservice.infrastructure.messaging.CommentPostedEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,10 +17,10 @@ import org.springframework.stereotype.Component;
  * application calls and publish integration replies.
  */
 public class CommentModerationListener {
-    private final CommentModerationApplicationService moderationApplicationService;
+    private final CommentModerationService moderationApplicationService;
     private final ObjectMapper objectMapper;
 
-    public CommentModerationListener(CommentModerationApplicationService moderationApplicationService,
+    public CommentModerationListener(CommentModerationService moderationApplicationService,
                                      ObjectMapper objectMapper) {
         this.moderationApplicationService = moderationApplicationService;
         this.objectMapper = objectMapper;

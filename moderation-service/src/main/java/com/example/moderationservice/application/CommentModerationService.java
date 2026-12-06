@@ -1,6 +1,8 @@
 package com.example.moderationservice.application;
 
 import com.example.moderationservice.domain.ModerationResult;
+import com.example.moderationservice.domain.CommentModerationPolicy;
+import com.example.moderationservice.domain.CommentText;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -10,18 +12,19 @@ import java.util.UUID;
 /**
  * Application use case for moderating a posted comment and emitting a reply.
  */
-public class CommentModerationApplicationService {
-    private final ModerationService moderationService;
+public class CommentModerationService {
+    private final CommentModerationPolicy moderationPolicy;
     private final ModerationReplyPort moderationReplyPort;
 
-    public CommentModerationApplicationService(ModerationService moderationService,
-                                               ModerationReplyPort moderationReplyPort) {
-        this.moderationService = moderationService;
+    public CommentModerationService(CommentModerationPolicy moderationPolicy,
+                                    ModerationReplyPort moderationReplyPort) {
+        this.moderationPolicy = moderationPolicy;
         this.moderationReplyPort = moderationReplyPort;
     }
 
     public void moderate(ModerateCommentCommand command) {
-        ModerationResult result = moderationService.validate(command.content());
+        ModerationResult result = moderationPolicy.evaluate(
+                new CommentText(command.content()));
         UUID replyEventId = deriveReplyEventId(command.postedEventId(), command.commentId(), result);
         if (result.blocked()) {
             moderationReplyPort.publishBlocked(replyEventId, command.commentId(), result.reason());

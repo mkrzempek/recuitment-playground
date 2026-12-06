@@ -22,8 +22,8 @@ class PostServiceTest {
 
     @Test
     void createsPost() {
-        Post post = Post.rehydrate(1L, "Title", "Body", "Author",
-                java.time.Instant.now(), java.time.Instant.now());
+        Post post = Post.createNew("Title", "Body", "Author");
+        post.assignId(1L);
         when(postRepository.save(any(Post.class))).thenReturn(post);
         PostService service = new PostService(postRepository);
 
@@ -38,8 +38,9 @@ class PostServiceTest {
 
     @Test
     void updatesPost() {
-        Post existing = Post.rehydrate(7L, "Old", "Old body", "Author",
-                java.time.Instant.now(), java.time.Instant.now());
+        Post existing = Post.createNew("Old", "Old body", "Author");
+        existing.assignId(7L);
+        existing.clearUncommittedEvents();
         when(postRepository.findById(7L)).thenReturn(Optional.of(existing));
         when(postRepository.save(any(Post.class))).thenReturn(existing);
         PostService service = new PostService(postRepository);

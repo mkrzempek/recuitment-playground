@@ -4,7 +4,7 @@
 /**
  * Application logic for moderation use cases.
  *
- * <p>The moderation service class encapsulates scoring policy, which is easier for newcomers to
- * evolve than embedding rules directly in message listener adapters.
+ * <p>The application service converts an incoming moderation command into a domain policy
+ * evaluation and publishes the resulting decision through an outbound application port.
  */
 package com.example.moderationservice.application;

@@ -1,57 +1,60 @@
 package com.example.contentservice.infrastructure.persistence;
 
 import com.example.contentservice.domain.Post;
-import com.example.contentservice.domain.PostRepository;
-import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 import com.example.contentservice.domain.PostEvent;
 import com.example.contentservice.domain.PostEventType;
+import com.example.contentservice.domain.PostRepository;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 class PostRepositoryAdapter implements PostRepository {
-    private final SpringDataPostJpaRepository repository;
     private final SpringDataPostEventJpaRepository eventRepository;
+    private final JdbcTemplate jdbcTemplate;
 
-    PostRepositoryAdapter(SpringDataPostJpaRepository repository,
-                          SpringDataPostEventJpaRepository eventRepository) {
-        this.repository = repository;
+    PostRepositoryAdapter(SpringDataPostEventJpaRepository eventRepository,
+                          JdbcTemplate jdbcTemplate) {
         this.eventRepository = eventRepository;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
     public List<Post> findAll() {
-        return repository.findAll().stream()
-                .map(PostRepositoryAdapter::toDomain)
+        return eventRepository.findDistinctPostIds().stream()
+                .map(this::findById)
+                .flatMap(Optional::stream)
                 .toList();
     }
 
     @Override
     public Optional<Post> findById(Long id) {
-        Optional<PostJpaEntity> projection = repository.findById(id);
-        if (projection.isEmpty()) {
-            return Optional.empty();
-        }
         List<PostEvent> history = findHistory(id);
-        Post fallback = toDomain(projection.get());
-        if (history.stream().anyMatch(event -> event.type() == PostEventType.DELETED)) {
+        if (history.isEmpty()) {
             return Optional.empty();
         }
-        return Optional.of(Post.rehydrateFromEvents(id, history, fallback));
+        Post post = Post.rehydrateFromEvents(id, history);
+        return post.isDeleted() ? Optional.empty() : Optional.of(post);
     }
 
     @Override
     @Transactional
     public Post save(Post post) {
-        PostJpaEntity saved = repository.save(toEntity(post));
-        post.assignId(saved.getId());
+        if (post.getId() == null) {
+            Long postId = jdbcTemplate.queryForObject(
+                    "select nextval('post_id_seq')", Long.class);
+            post.assignId(postId);
+        }
         for (PostEvent event : post.getUncommittedEvents()) {
-            eventRepository.save(toEventEntity(event, saved.getId()));
+            eventRepository.save(toEventEntity(event));
         }
         post.clearUncommittedEvents();
-        return toDomain(saved);
+        return findById(post.getId())
+                .orElseThrow(() -> new IllegalStateException(
+                        "Post could not be rehydrated after save: " + post.getId()));
     }
 
     @Override
@@ -59,9 +62,8 @@ class PostRepositoryAdapter implements PostRepository {
     public void delete(Post post) {
         post.markDeleted();
         for (PostEvent event : post.getUncommittedEvents()) {
-            eventRepository.save(toEventEntity(event, post.getId()));
+            eventRepository.save(toEventEntity(event));
         }
-        repository.delete(toEntity(post));
         post.clearUncommittedEvents();
     }
 
@@ -83,31 +85,9 @@ class PostRepositoryAdapter implements PostRepository {
                 .toList();
     }
 
-    private static Post toDomain(PostJpaEntity entity) {
-        return Post.rehydrate(
-                entity.getId(),
-                entity.getTitle(),
-                entity.getBody(),
-                entity.getAuthor(),
-                entity.getCreatedAt(),
-                entity.getUpdatedAt()
-        );
-    }
-
-    private static PostJpaEntity toEntity(Post post) {
-        return new PostJpaEntity(
-                post.getId(),
-                post.getTitle(),
-                post.getBody(),
-                post.getAuthor(),
-                post.getCreatedAt(),
-                post.getUpdatedAt()
-        );
-    }
-
-    private static PostEventJpaEntity toEventEntity(PostEvent event, Long postId) {
+    private PostEventJpaEntity toEventEntity(PostEvent event) {
         return new PostEventJpaEntity(
-                event.eventId(), postId, event.version(), event.type(),
+                event.eventId(), event.postId(), event.version(), event.type(),
                 event.title(), event.body(), event.author(),
                 event.previousTitle(), event.previousBody(), event.previousAuthor(),
                 event.occurredAt());

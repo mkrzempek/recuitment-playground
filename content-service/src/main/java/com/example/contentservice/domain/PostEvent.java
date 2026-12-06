@@ -46,4 +46,10 @@ public record PostEvent(
                 eventId, postId, version, type, title, body, author,
                 previousTitle, previousBody, previousAuthor, occurredAt);
     }
+
+    public PostEvent withPostId(Long postId) {
+        return new PostEvent(
+                eventId, postId, version, type, title, body, author,
+                previousTitle, previousBody, previousAuthor, occurredAt);
+    }
 }

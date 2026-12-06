@@ -1,6 +1,5 @@
 package com.example.moderationservice.domain;
 
-import java.util.Optional;
 
 /**
  * Value object describing moderation outcome and reason.

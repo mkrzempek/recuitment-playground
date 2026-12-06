@@ -1,18 +1,21 @@
 package com.example.moderationservice.application;
 
+import com.example.moderationservice.domain.CommentModerationPolicy;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
-class CommentModerationApplicationServiceTest {
-    private final ModerationService moderationService = new ModerationService("spam,offensive,abuse,scam");
+class CommentModerationServiceTest {
+    private final CommentModerationPolicy moderationPolicy =
+            new CommentModerationPolicy(List.of("spam", "offensive", "abuse", "scam"));
     private final ModerationReplyPort moderationReplyPort = mock(ModerationReplyPort.class);
-    private final CommentModerationApplicationService applicationService =
-            new CommentModerationApplicationService(moderationService, moderationReplyPort);
+    private final CommentModerationService applicationService =
+            new CommentModerationService(moderationPolicy, moderationReplyPort);
 
     @Test
     void publishesBlockedReplyForOffendingContent() {

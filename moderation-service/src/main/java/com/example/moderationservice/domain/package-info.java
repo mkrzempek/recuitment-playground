@@ -1,8 +1,8 @@
 @org.springframework.modulith.ApplicationModule(allowedDependencies = {})
 /**
- * Domain value types for moderation outcomes.
+ * Domain model for moderation policy and outcomes.
  *
- * <p>Value objects capture business meaning without persistence identity, which keeps policy
- * decisions explicit and immutable at boundaries.
+ * <p>CommentText, CommentModerationPolicy and ModerationResult capture business meaning without
+ * persistence or messaging dependencies.
  */
 package com.example.moderationservice.domain;
