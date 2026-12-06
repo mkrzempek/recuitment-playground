@@ -1,1 +1,95 @@
-# recuitment-playground
+# Compound Spring Boot Blog
+
+A small event-driven blog application consisting of three Spring Boot microservices and a React/Bootstrap web app.
+
+## DDD + onion architecture map (for beginners)
+
+Each Spring service is split into **API**, **application**, **domain**, and **infrastructure** layers:
+
+- **domain**: aggregates, value objects, and repository abstractions with business language.
+  - Why: DDD keeps core rules independent from frameworks so rules are easier to test and evolve.
+- **application**: use-case orchestration and transaction boundaries.
+  - Why: this layer coordinates workflows (load aggregate, call domain behavior, persist, emit integration intent) without placing orchestration in controllers.
+- **api**: REST controllers and HTTP error mapping.
+  - Why: transport-specific concerns stay at the edge and do not leak into domain code.
+- **infrastructure**: JPA and RabbitMQ adapters (queues, listeners, outbox publishing).
+  - Why: external technology changes should affect outer layers, not business rules.
+
+### Why aggregate transaction boundaries matter here
+
+In `comment-service`, `Comment` is the aggregate root. New comments are saved with `PENDING` status and an outbox event in one transaction. Moderation replies update the same aggregate transactionally to `PUBLISHED` or `BLOCKED`. This prevents partial updates and demonstrates the core DDD idea that one aggregate controls consistency inside its boundary.
+
+## Components
+
+- `content-service` (8083): PostgreSQL-backed CRUD for blog posts.
+- `comment-service` (8081): PostgreSQL-backed comment aggregate, transactional moderation replies, and a durable transactional outbox.
+- `moderation-service` (8082): Spring AMQP consumer that validates comment text and returns a validated or blocked event.
+- `web-app` (3000): React UI served by Nginx.
+- RabbitMQ management UI: <http://localhost:15672> (`guest` / `guest`)
+
+## Event flow
+
+1. `POST /api/comments` creates a comment with status `PENDING` and inserts a `CommentPosted` record into the comment outbox in the same transaction.
+2. The outbox publisher sends `CommentPosted` to the `blog.events` topic exchange using routing key `comment.posted`.
+3. Moderation consumes `CommentPosted`, checks configurable offending words, and sends `CommentValidated` or `CommentBlocked`.
+4. The comment aggregate transaction processes the reply. Valid comments become `PUBLISHED` and a `CommentPublished` outbox record is added; blocked comments become `BLOCKED` with no published event.
+
+Duplicate moderation replies are harmless because moderation can only change a comment while it is `PENDING`.
+
+## Start with Docker Compose
+
+Requirements: Docker Compose.
+
+```bash
+docker compose up --build
+```
+
+Open <http://localhost:3000>. RabbitMQ management is available at <http://localhost:15672>.
+
+Stop and remove containers and volumes:
+
+```bash
+docker compose down -v
+```
+
+## Run locally
+
+Requirements: Java 17, Maven, PostgreSQL, and RabbitMQ.
+
+Create PostgreSQL databases `commentdb` and `contentdb`, start RabbitMQ, then run:
+
+```bash
+cd comment-service && mvn spring-boot:run
+cd moderation-service && mvn spring-boot:run
+cd content-service && mvn spring-boot:run
+cd web-app && npm install && npm run dev
+```
+
+Set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` as needed.
+
+## Tests
+
+```bash
+mvn test
+```
+
+The comment Testcontainers integration test runs against Docker when Docker is available. Individual modules can also be tested with `cd <module> && mvn test`.
+
+## Main REST endpoints
+
+Content service:
+
+- `GET /api/posts`
+- `POST /api/posts`
+- `GET /api/posts/{id}`
+- `PUT /api/posts/{id}`
+- `DELETE /api/posts/{id}`
+
+Comment service:
+
+- `POST /api/comments`
+- `GET /api/comments`
+- `GET /api/comments/{id}`
+- `GET /api/comments/post/{postId}`
+- `POST /api/posts/{postId}/comments`
+- `GET /api/posts/{postId}/comments`
