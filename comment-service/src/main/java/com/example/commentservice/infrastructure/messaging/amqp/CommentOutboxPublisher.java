@@ -1,32 +1,36 @@
-package com.example.commentservice.infrastructure.messaging;
+package com.example.commentservice.infrastructure.messaging.amqp;
 
 import com.example.commentservice.domain.OutboxEvent;
 import com.example.commentservice.domain.OutboxRepository;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.jms.core.JmsTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@ConditionalOnProperty(name = "messaging.transport", havingValue = "jms")
+@ConditionalOnProperty(name = "messaging.transport", havingValue = "amqp", matchIfMissing = true)
 /**
- * JMS publisher for comment outbox events.
+ * Infrastructure publisher that forwards persisted outbox events to RabbitMQ.
+ *
+ * Publishing outside the main transaction keeps writes fast while preserving
+ * reliability via durable outbox state.
  */
-public class JmsCommentOutboxPublisher {
+public class CommentOutboxPublisher {
     private final OutboxRepository outboxRepository;
-    private final JmsTemplate jmsTemplate;
+    private final RabbitTemplate rabbitTemplate;
 
-    public JmsCommentOutboxPublisher(OutboxRepository outboxRepository,
-                                     JmsTemplate jmsTemplate) {
+    public CommentOutboxPublisher(OutboxRepository outboxRepository,
+                                  RabbitTemplate rabbitTemplate) {
         this.outboxRepository = outboxRepository;
-        this.jmsTemplate = jmsTemplate;
+        this.rabbitTemplate = rabbitTemplate;
     }
 
     @Scheduled(fixedDelayString = "${outbox.publish-delay-ms:1000}")
     public void publishPendingEvents() {
         for (OutboxEvent event : outboxRepository.findTop50ByPublishedAtIsNullOrderByCreatedAtAsc()) {
-            jmsTemplate.convertAndSend(event.getEventType(), event.getPayload());
+            rabbitTemplate.convertAndSend(
+                    RabbitConfig.EXCHANGE, event.getEventType(), event.getPayload());
             markPublished(event.getId());
         }
     }

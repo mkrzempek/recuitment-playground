@@ -1,6 +1,8 @@
-package com.example.moderationservice.infrastructure.messaging;
+package com.example.moderationservice.infrastructure.messaging.jms;
 
 import com.example.moderationservice.application.ModerationReplyPort;
+import com.example.moderationservice.infrastructure.messaging.CommentBlockedEvent;
+import com.example.moderationservice.infrastructure.messaging.CommentValidatedEvent;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

@@ -1,4 +1,4 @@
-package com.example.commentservice.infrastructure.messaging;
+package com.example.commentservice.infrastructure.messaging.amqp;
 
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;

@@ -1,7 +1,8 @@
-package com.example.moderationservice.infrastructure.messaging;
+package com.example.moderationservice.infrastructure.messaging.jms;
 
 import com.example.moderationservice.application.CommentModerationApplicationService;
 import com.example.moderationservice.application.ModerateCommentCommand;
+import com.example.moderationservice.infrastructure.messaging.CommentPostedEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.jms.TextMessage;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

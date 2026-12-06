@@ -1,4 +1,4 @@
-package com.example.moderationservice.infrastructure.messaging;
+package com.example.moderationservice.infrastructure.messaging.jms;
 
 import com.rabbitmq.jms.admin.RMQConnectionFactory;
 import jakarta.jms.ConnectionFactory;

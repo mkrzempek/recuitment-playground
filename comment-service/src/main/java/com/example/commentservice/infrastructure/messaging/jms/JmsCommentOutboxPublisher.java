@@ -1,36 +1,32 @@
-package com.example.commentservice.infrastructure.messaging;
+package com.example.commentservice.infrastructure.messaging.jms;
 
 import com.example.commentservice.domain.OutboxEvent;
 import com.example.commentservice.domain.OutboxRepository;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.jms.core.JmsTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@ConditionalOnProperty(name = "messaging.transport", havingValue = "amqp", matchIfMissing = true)
+@ConditionalOnProperty(name = "messaging.transport", havingValue = "jms")
 /**
- * Infrastructure publisher that forwards persisted outbox events to RabbitMQ.
- *
- * Publishing outside the main transaction keeps writes fast while preserving
- * reliability via durable outbox state.
+ * JMS publisher for comment outbox events.
  */
-public class CommentOutboxPublisher {
+public class JmsCommentOutboxPublisher {
     private final OutboxRepository outboxRepository;
-    private final RabbitTemplate rabbitTemplate;
+    private final JmsTemplate jmsTemplate;
 
-    public CommentOutboxPublisher(OutboxRepository outboxRepository,
-                                  RabbitTemplate rabbitTemplate) {
+    public JmsCommentOutboxPublisher(OutboxRepository outboxRepository,
+                                     JmsTemplate jmsTemplate) {
         this.outboxRepository = outboxRepository;
-        this.rabbitTemplate = rabbitTemplate;
+        this.jmsTemplate = jmsTemplate;
     }
 
     @Scheduled(fixedDelayString = "${outbox.publish-delay-ms:1000}")
     public void publishPendingEvents() {
         for (OutboxEvent event : outboxRepository.findTop50ByPublishedAtIsNullOrderByCreatedAtAsc()) {
-            rabbitTemplate.convertAndSend(
-                    RabbitConfig.EXCHANGE, event.getEventType(), event.getPayload());
+            jmsTemplate.convertAndSend(event.getEventType(), event.getPayload());
             markPublished(event.getId());
         }
     }

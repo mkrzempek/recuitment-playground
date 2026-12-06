@@ -1,7 +1,8 @@
-package com.example.moderationservice.infrastructure.messaging;
+package com.example.moderationservice.infrastructure.messaging.amqp;
 
 import com.example.moderationservice.application.CommentModerationApplicationService;
 import com.example.moderationservice.application.ModerateCommentCommand;
+import com.example.moderationservice.infrastructure.messaging.CommentPostedEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

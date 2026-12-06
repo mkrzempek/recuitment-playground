@@ -1,4 +1,4 @@
-package com.example.commentservice.infrastructure.messaging;
+package com.example.commentservice.infrastructure.messaging.amqp;
 
 import com.example.commentservice.application.CommentApplicationService;
 import com.example.commentservice.application.ModerationDecision;

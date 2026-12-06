@@ -1,4 +1,4 @@
-package com.example.moderationservice.infrastructure.messaging;
+package com.example.moderationservice.infrastructure.messaging.amqp;
 
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
