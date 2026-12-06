@@ -16,6 +16,13 @@ async function request(url, options = {}) {
 export const getPosts = () => request('/api/posts');
 export const createPost = (post) =>
   request('/api/posts', { method: 'POST', body: JSON.stringify(post) });
+export const updatePost = (id, post) =>
+  request(`/api/posts/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(post),
+  });
+export const getPostHistory = (id) =>
+  request(`/api/posts/${id}/history`);
 export const deletePost = (id) =>
   request(`/api/posts/${id}`, { method: 'DELETE' });
 export const getComments = (postId) =>
