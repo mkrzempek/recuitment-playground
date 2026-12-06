@@ -4,9 +4,11 @@ import com.example.moderationservice.application.CommentModerationApplicationSer
 import com.example.moderationservice.application.ModerateCommentCommand;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 @Component
+@ConditionalOnProperty(name = "messaging.transport", havingValue = "amqp", matchIfMissing = true)
 /**
  * RabbitMQ adapter that reacts to CommentPosted integration events.
  *

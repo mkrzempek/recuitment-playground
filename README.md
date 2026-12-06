@@ -39,6 +39,22 @@ In `comment-service`, `Comment` is the aggregate root. New comments are saved wi
 
 Duplicate moderation replies are harmless because moderation can only change a comment while it is `PENDING`.
 
+### Messaging transport alternative
+
+Comment and moderation services support Spring AMQP by default. Set
+`MESSAGING_TRANSPORT=jms` on both services to use RabbitMQ through the JMS API instead:
+
+```yaml
+MESSAGING_TRANSPORT: jms
+SPRING_RABBITMQ_HOST: rabbitmq
+SPRING_RABBITMQ_PORT: 5672
+SPRING_RABBITMQ_USERNAME: guest
+SPRING_RABBITMQ_PASSWORD: guest
+SPRING_RABBITMQ_VIRTUAL_HOST: /
+```
+
+Both services must use the same transport. The AMQP mode uses the `blog.events` topic exchange and routing keys; the JMS mode uses RabbitMQ queues named `comment.posted`, `comment.validated`, and `comment.blocked`.
+
 ## Start with Docker Compose
 
 Requirements: Docker Compose.

@@ -15,8 +15,15 @@ spring:
     port: ${SPRING_RABBITMQ_PORT:5672}
     username: ${SPRING_RABBITMQ_USERNAME:guest}
     password: ${SPRING_RABBITMQ_PASSWORD:guest}
+  jms:
+    pub-sub-domain: false
   flyway:
     enabled: true
+
+messaging:
+  transport: ${MESSAGING_TRANSPORT:amqp}
+  rabbitmq:
+    virtual-host: ${SPRING_RABBITMQ_VIRTUAL_HOST:/}
 
 outbox:
   publish-delay-ms: ${OUTBOX_PUBLISH_DELAY_MS:1000}

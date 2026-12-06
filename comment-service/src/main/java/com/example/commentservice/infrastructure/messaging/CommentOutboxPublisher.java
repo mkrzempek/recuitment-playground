@@ -3,11 +3,13 @@ package com.example.commentservice.infrastructure.messaging;
 import com.example.commentservice.domain.OutboxEvent;
 import com.example.commentservice.domain.OutboxRepository;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
+@ConditionalOnProperty(name = "messaging.transport", havingValue = "amqp", matchIfMissing = true)
 /**
  * Infrastructure publisher that forwards persisted outbox events to RabbitMQ.
  *

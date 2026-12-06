@@ -7,6 +7,13 @@ spring:
     port: ${SPRING_RABBITMQ_PORT:5672}
     username: ${SPRING_RABBITMQ_USERNAME:guest}
     password: ${SPRING_RABBITMQ_PASSWORD:guest}
+  jms:
+    pub-sub-domain: false
+
+messaging:
+  transport: ${MESSAGING_TRANSPORT:amqp}
+  rabbitmq:
+    virtual-host: ${SPRING_RABBITMQ_VIRTUAL_HOST:/}
 
 moderation:
   offending-words: ${MODERATION_OFFENDING_WORDS:spam,offensive,abuse,scam,hate,violence}
