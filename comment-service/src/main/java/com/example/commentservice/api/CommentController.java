@@ -19,6 +19,12 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api")
 @CrossOrigin(origins = "*")
+/**
+ * HTTP adapter for the comment bounded context.
+ *
+ * In onion architecture controllers translate transport concerns into application
+ * commands so the domain model remains framework-agnostic.
+ */
 public class CommentController {
     private final CommentApplicationService commentService;
 

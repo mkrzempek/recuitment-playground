@@ -8,6 +8,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+/**
+ * RabbitMQ topology definition for moderation-service adapters.
+ *
+ * Queue/exchange wiring is infrastructure concern in onion architecture and stays
+ * outside application policy classes.
+ */
 public class RabbitConfig {
     public static final String EXCHANGE = "blog.events";
     public static final String COMMENT_POSTED_QUEUE = "comment.posted";

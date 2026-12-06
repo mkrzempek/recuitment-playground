@@ -10,6 +10,12 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "outbox_events")
+/**
+ * Outbox aggregate used for reliable integration publishing.
+ *
+ * The outbox pattern is used to keep database state changes and event emission
+ * consistent across process boundaries.
+ */
 public class OutboxEvent {
     @Id
     @Column(columnDefinition = "uuid")

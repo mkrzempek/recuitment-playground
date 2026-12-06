@@ -1,5 +1,11 @@
 package com.example.commentservice.api;
 
+/**
+ * Transport DTO for creating a comment.
+ *
+ * A dedicated request object isolates API payload shape from domain entities, which
+ * keeps aggregate invariants independent from web serialization concerns.
+ */
 public class CreateCommentRequest {
     private String postId;
     private String post_id;

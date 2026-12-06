@@ -8,6 +8,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+/**
+ * RabbitMQ topology definition for comment-service adapters.
+ *
+ * Messaging configuration is infrastructure detail and belongs to the outer onion
+ * layer, not to application/domain code.
+ */
 public class RabbitConfig {
     public static final String EXCHANGE = "blog.events";
     public static final String REPLY_QUEUE = "comment.moderation-replies";

@@ -2,6 +2,23 @@
 
 A small event-driven blog application consisting of three Spring Boot microservices and a React/Bootstrap web app.
 
+## DDD + onion architecture map (for beginners)
+
+Each Spring service is split into **API**, **application**, **domain**, and **infrastructure** layers:
+
+- **domain**: aggregates, value objects, and repository abstractions with business language.
+  - Why: DDD keeps core rules independent from frameworks so rules are easier to test and evolve.
+- **application**: use-case orchestration and transaction boundaries.
+  - Why: this layer coordinates workflows (load aggregate, call domain behavior, persist, emit integration intent) without placing orchestration in controllers.
+- **api**: REST controllers and HTTP error mapping.
+  - Why: transport-specific concerns stay at the edge and do not leak into domain code.
+- **infrastructure**: JPA and RabbitMQ adapters (queues, listeners, outbox publishing).
+  - Why: external technology changes should affect outer layers, not business rules.
+
+### Why aggregate transaction boundaries matter here
+
+In `comment-service`, `Comment` is the aggregate root. New comments are saved with `PENDING` status and an outbox event in one transaction. Moderation replies update the same aggregate transactionally to `PUBLISHED` or `BLOCKED`. This prevents partial updates and demonstrates the core DDD idea that one aggregate controls consistency inside its boundary.
+
 ## Components
 
 - `content-service` (8083): PostgreSQL-backed CRUD for blog posts.

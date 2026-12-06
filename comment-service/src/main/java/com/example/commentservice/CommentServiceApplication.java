@@ -6,6 +6,12 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @SpringBootApplication
 @EnableScheduling
+/**
+ * Bootstraps the comment bounded context.
+ *
+ * In DDD terms this class is only composition root: it wires adapters and policies,
+ * while business rules stay in domain/application layers.
+ */
 public class CommentServiceApplication {
     public static void main(String[] args) {
         SpringApplication.run(CommentServiceApplication.class, args);

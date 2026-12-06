@@ -19,6 +19,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/posts")
 @CrossOrigin(origins = "*")
+/**
+ * HTTP adapter exposing post management use cases.
+ *
+ * Controllers provide transport mapping only so domain rules can evolve without
+ * HTTP-specific coupling.
+ */
 public class PostController {
     private final PostService postService;
 

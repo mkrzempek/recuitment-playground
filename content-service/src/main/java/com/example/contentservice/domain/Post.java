@@ -15,6 +15,12 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "posts")
+/**
+ * Aggregate root for a blog post within the content context.
+ *
+ * Even in simple CRUD examples, aggregate encapsulation demonstrates where
+ * invariants and state changes should live in DDD.
+ */
 public class Post {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

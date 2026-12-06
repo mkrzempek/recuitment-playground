@@ -13,6 +13,12 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
+/**
+ * Application service orchestrating comment use cases.
+ *
+ * This layer coordinates repositories, transactions and domain behavior while
+ * keeping orchestration outside the aggregate itself.
+ */
 public class CommentApplicationService {
     private final CommentRepository commentRepository;
     private final OutboxRepository outboxRepository;

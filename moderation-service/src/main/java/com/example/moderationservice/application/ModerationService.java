@@ -10,6 +10,12 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
+/**
+ * Application/domain service scoring comment text against moderation policy.
+ *
+ * A separate service captures policy logic that is not naturally owned by a
+ * persistent aggregate in this lightweight context.
+ */
 public class ModerationService {
     private final List<String> offendingWords;
 

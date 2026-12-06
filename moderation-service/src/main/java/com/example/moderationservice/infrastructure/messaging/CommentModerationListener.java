@@ -8,6 +8,12 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 
 @Component
+/**
+ * RabbitMQ adapter that reacts to CommentPosted integration events.
+ *
+ * Listeners belong to infrastructure because they translate external messages into
+ * application calls and publish integration replies.
+ */
 public class CommentModerationListener {
     private final ModerationService moderationService;
     private final RabbitTemplate rabbitTemplate;

@@ -8,6 +8,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 @Service
+/**
+ * Application service orchestrating post CRUD use cases.
+ *
+ * The application layer coordinates repository operations and keeps workflow logic
+ * outside API adapters and entities.
+ */
 public class PostService {
     private final PostRepository postRepository;
 

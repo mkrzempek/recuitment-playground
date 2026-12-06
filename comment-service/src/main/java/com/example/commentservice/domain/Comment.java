@@ -16,6 +16,12 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "comments")
+/**
+ * Aggregate root representing a blog comment lifecycle.
+ *
+ * DDD uses aggregates to guard transaction boundaries; all status transitions are
+ * validated here so invariants remain consistent.
+ */
 public class Comment {
     @Id
     @Column(columnDefinition = "uuid")

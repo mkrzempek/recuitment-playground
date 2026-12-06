@@ -8,6 +8,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
+/**
+ * Infrastructure publisher that forwards persisted outbox events to RabbitMQ.
+ *
+ * Publishing outside the main transaction keeps writes fast while preserving
+ * reliability via durable outbox state.
+ */
 public class CommentOutboxPublisher {
     private final OutboxRepository outboxRepository;
     private final RabbitTemplate rabbitTemplate;

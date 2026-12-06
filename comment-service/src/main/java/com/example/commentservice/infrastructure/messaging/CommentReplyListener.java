@@ -13,6 +13,12 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 @Component
+/**
+ * Infrastructure listener consuming moderation replies from RabbitMQ.
+ *
+ * As an adapter it converts messaging payloads into application decisions and
+ * delegates invariant enforcement to the aggregate workflow.
+ */
 public class CommentReplyListener {
     private final CommentApplicationService commentApplicationService;
     private final ObjectMapper objectMapper;
