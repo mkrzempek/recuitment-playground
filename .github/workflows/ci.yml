@@ -113,22 +113,14 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build and start the stack
-        run: docker compose up --build -d
+        run: docker compose up --build --wait --wait-timeout 180 -d
 
-      - name: Wait for HTTP services
+      - name: Smoke test HTTP endpoints
         run: |
-          for attempt in $(seq 1 60); do
-            if curl --fail --silent --show-error http://localhost:8081/api/comments &&
-               curl --fail --silent --show-error http://localhost:8083/api/posts &&
-               curl --fail --silent --show-error http://localhost:3000 >/dev/null &&
-               curl --silent --show-error http://localhost:8082 >/dev/null; then
-              exit 0
-            fi
-            sleep 2
-          done
-          docker compose ps
-          docker compose logs
-          exit 1
+          curl --fail --silent --show-error http://localhost:8081/actuator/health
+          curl --fail --silent --show-error http://localhost:8082/actuator/health
+          curl --fail --silent --show-error http://localhost:8083/actuator/health
+          curl --fail --silent --show-error http://localhost:3000 >/dev/null
 
       - name: Dump Compose logs on failure
         if: failure()
