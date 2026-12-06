@@ -16,6 +16,8 @@
     <java.version>17</java.version>
     <postgresql.version>42.7.12</postgresql.version>
     <spring-modulith.version>1.3.3</spring-modulith.version>
+    <archunit.version>1.5.1</archunit.version>
+    <testcontainers.version>1.21.4</testcontainers.version>
   </properties>
   <dependencies>
     <dependency>
@@ -86,6 +88,12 @@
       <groupId>org.springframework.modulith</groupId>
       <artifactId>spring-modulith-starter-test</artifactId>
       <version>${spring-modulith.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.tngtech.archunit</groupId>
+      <artifactId>archunit</artifactId>
+      <version>${archunit.version}</version>
       <scope>test</scope>
     </dependency>
   </dependencies>
