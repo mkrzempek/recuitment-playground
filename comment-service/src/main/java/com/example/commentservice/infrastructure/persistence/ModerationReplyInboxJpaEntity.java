@@ -10,6 +10,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "moderation_reply_inbox")
+@org.jmolecules.ddd.annotation.Entity
 public class ModerationReplyInboxJpaEntity {
     @Id
     @Column(name = "event_id", columnDefinition = "uuid")

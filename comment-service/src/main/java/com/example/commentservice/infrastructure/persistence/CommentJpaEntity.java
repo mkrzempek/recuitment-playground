@@ -16,6 +16,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "comments")
+@org.jmolecules.ddd.annotation.Entity
 public class CommentJpaEntity {
     @Id
     @Column(columnDefinition = "uuid")

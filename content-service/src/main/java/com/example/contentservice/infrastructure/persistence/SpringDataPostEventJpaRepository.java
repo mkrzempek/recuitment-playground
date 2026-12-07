@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import java.util.List;
 import java.util.UUID;
 
+@org.jmolecules.ddd.annotation.Repository
 interface SpringDataPostEventJpaRepository extends JpaRepository<PostEventJpaEntity, UUID> {
     List<PostEventJpaEntity> findByPostIdOrderByVersionAsc(Long postId);
 

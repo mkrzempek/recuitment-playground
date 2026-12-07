@@ -8,6 +8,7 @@ import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.stereotype.Component;
 
 @Component
+@org.jmolecules.ddd.annotation.Service
 /**
  * RabbitMQ adapter that reacts to CommentPosted integration events.
  *

@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
+@org.jmolecules.ddd.annotation.Repository
 class CommentRepositoryAdapter implements CommentRepository {
     private final SpringDataCommentJpaRepository repository;
 

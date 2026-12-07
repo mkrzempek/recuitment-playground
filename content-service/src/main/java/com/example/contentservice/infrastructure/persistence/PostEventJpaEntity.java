@@ -19,6 +19,7 @@ import java.util.UUID;
                 name = "uk_post_events_post_version",
                 columnNames = {"post_id", "version"})
 )
+@org.jmolecules.ddd.annotation.Entity
 public class PostEventJpaEntity {
     @Id
     @Column(name = "event_id", columnDefinition = "uuid")

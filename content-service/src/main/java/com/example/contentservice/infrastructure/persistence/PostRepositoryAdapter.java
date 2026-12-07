@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
+@org.jmolecules.ddd.annotation.Repository
 class PostRepositoryAdapter implements PostRepository {
     private final SpringDataPostEventJpaRepository eventRepository;
     private final JdbcTemplate jdbcTemplate;

@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 @Component
+@org.jmolecules.ddd.annotation.Service
 public class CommentReplyListener {
     private final CommentApplicationService commentApplicationService;
     private final ObjectMapper objectMapper;
