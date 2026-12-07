@@ -1,7 +1,7 @@
 @org.springframework.modulith.ApplicationModule(
         id = "posts.api",
         displayName = "Post REST API",
-        allowedDependencies = {"application"}
+        allowedDependencies = {"posts.application"}
 )
 /**
  * REST adapters for post management.

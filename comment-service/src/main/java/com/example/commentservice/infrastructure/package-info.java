@@ -1,7 +1,7 @@
 @org.springframework.modulith.ApplicationModule(
         id = "comments.infrastructure",
         displayName = "Comment infrastructure",
-        allowedDependencies = {"application", "domain"}
+        allowedDependencies = {"comments.application", "comments.domain"}
 )
 /**
  * Outer adapters and technology-specific implementations.

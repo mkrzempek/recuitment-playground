@@ -1,7 +1,7 @@
 @org.springframework.modulith.ApplicationModule(
         id = "comments.application",
         displayName = "Comment application",
-        allowedDependencies = {"domain"}
+        allowedDependencies = {"comments.domain"}
 )
 /**
  * Application-layer orchestration for comment use cases.

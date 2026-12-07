@@ -1,7 +1,7 @@
 @org.springframework.modulith.ApplicationModule(
         id = "posts.application",
         displayName = "Post application",
-        allowedDependencies = {"domain"}
+        allowedDependencies = {"posts.domain"}
 )
 /**
  * Application services for content use cases.

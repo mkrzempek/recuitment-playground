@@ -1,7 +1,7 @@
 @org.springframework.modulith.ApplicationModule(
         id = "posts.infrastructure",
         displayName = "Post infrastructure",
-        allowedDependencies = {"application", "domain"}
+        allowedDependencies = {"posts.application", "posts.domain"}
 )
 /**
  * Outer technology adapters for content context.

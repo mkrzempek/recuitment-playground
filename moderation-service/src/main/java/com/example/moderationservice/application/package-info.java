@@ -1,7 +1,7 @@
 @org.springframework.modulith.ApplicationModule(
         id = "moderation.application",
         displayName = "Moderation application",
-        allowedDependencies = {"domain"}
+        allowedDependencies = {"moderation.domain"}
 )
 /**
  * Application logic for moderation use cases.
